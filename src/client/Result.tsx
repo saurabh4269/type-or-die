@@ -112,6 +112,9 @@ type ResultProps = {
   onReplay: (() => void) | null;
   /** your matchbook collection, one cover per day played */
   collection: CollectedBook[];
+  /** a practice run written after the official one: shown as a small row, never as the headline */
+  practiceRun?: RunView | null;
+  onWatchPractice?: (() => void) | null;
 };
 
 export const Result = (p: ResultProps) => {
@@ -245,6 +248,23 @@ export const Result = (p: ResultProps) => {
             )}
           </div>
 
+          {p.practiceRun && (
+            <p className="t-type mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-3 text-[13px]" style={{ borderColor: 'var(--hair)' }}>
+              <span className="muted">
+                Your practice: {p.practiceRun.score} {p.practiceRun.score === 1 ? 'word' : 'words'} ·{' '}
+                {p.practiceRun.outcome === 'survived'
+                  ? 'survived'
+                  : p.practiceRun.outcome === 'letter'
+                    ? `typed ${day.letter.toUpperCase()} at ${fmtClock(p.practiceRun.seconds)}`
+                    : `went quiet at ${fmtClock(p.practiceRun.seconds)}`}
+              </span>
+              {p.onWatchPractice && (
+                <button type="button" className="replay-btn" onClick={p.onWatchPractice}>
+                  ▶ Watch it
+                </button>
+              )}
+            </p>
+          )}
           {day.dayKey === todayKey() && <p className="t-type mt-3 text-[12px] muted">{tomorrowLine()}</p>}
 
           {p.saveError && (

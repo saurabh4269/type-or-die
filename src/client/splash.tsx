@@ -6,8 +6,8 @@ import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
 import { coverFor, dayFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { api } from './lib';
-import { ArrowIcon, CoverArt, MatchStrip } from './ui';
-import art from './assets/matchbook.webp';
+import { ArrowIcon, MatchStrip } from './ui';
+import { Matchbook } from './Matchbook';
 
 const postDay = (): string => {
   const data = context?.postData as { dayKey?: unknown } | undefined;
@@ -85,7 +85,16 @@ export const Splash = () => {
         </p>
       </header>
 
-      <CoverArt src={art} bg={cover.bg} weekday={day.weekday} className="min-h-0 flex-[1_1_96px]" style={{ maxHeight: 138 }} />
+      {/* this page's own matchbook (one cover per prompt): clean until you play, then yours */}
+      <div className="cover-band flex min-h-0 flex-[1_1_96px] items-center justify-center gap-4 overflow-hidden px-4" style={{ maxHeight: 138 }}>
+        <Matchbook dayKey={dayKey} outcome={mine?.outcome ?? null} width={78} label={false} tilt={-4} />
+        <div className="min-w-0" style={{ color: 'var(--cover-ink)' }}>
+          <p className="t-type text-[11px] font-bold uppercase tracking-[0.08em]">Matchbook No. {day.number}</p>
+          <p className="t-display mt-1 text-[22px] leading-[1.05]">
+            {!mine ? 'Survive to keep it.' : mine.outcome === 'survived' ? 'Yours. Still alive.' : 'Yours. Burnt.'}
+          </p>
+        </div>
+      </div>
 
       <div className="flex flex-none flex-col px-4 pb-3 pt-3 sm:px-5">
         <div className="flex items-start gap-4 sm:gap-6">

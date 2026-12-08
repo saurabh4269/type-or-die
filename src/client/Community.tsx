@@ -240,6 +240,8 @@ export const Wall = ({
   letter,
   isToday,
   yesterday,
+  onWrite,
+  canWrite,
 }: {
   loggedIn: boolean;
   isMod: boolean;
@@ -248,6 +250,9 @@ export const Wall = ({
   isToday: boolean;
   /** yesterday's ribbon: leads a quiet Wall, follows a busy one */
   yesterday?: ReactNode;
+  /** the empty Wall's next step */
+  onWrite: () => void;
+  canWrite: boolean;
 }) => {
   const [sort, setSort] = useState<'hearts' | 'new'>('hearts');
   const shared = useShared();
@@ -323,7 +328,15 @@ export const Wall = ({
             <rect x="6" y="10" width="44" height="50" rx="2" fill="none" stroke="var(--spent)" strokeWidth="1.5" strokeDasharray="4 4" transform="rotate(-3 28 35)" />
             <circle cx="28" cy="10" r="6" fill="var(--stamp)" />
           </svg>
-          <p className="t-display text-[24px] leading-tight">No pages pinned yet.</p>
+          <div>
+            <p className="t-display text-[24px] leading-tight">No pages pinned yet.</p>
+            <p className="t-type mt-1 text-[13px] muted">Survive 60 seconds to be the first page pinned here.</p>
+            {canWrite && (
+              <button type="button" className="btn btn-stamp mt-3" onClick={onWrite}>
+                Start typing →
+              </button>
+            )}
+          </div>
         </div>
       )}
       <div className="flex flex-col gap-3">

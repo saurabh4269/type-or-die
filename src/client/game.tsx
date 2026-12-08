@@ -284,6 +284,9 @@ export const App = () => {
 
 
   const isPracticeRun = Boolean(counted) || practice;
+  const officialAfterPractice = runPractice && Boolean(counted) && Boolean(run);
+  // yesterday's card only when someone actually played that page
+  const yday = init?.yesterday && init.yesterday.stats.played > 0 ? init.yesterday : null;
 
   // ---------- pieces of the start screen ----------
   const meta = (
@@ -451,6 +454,7 @@ export const App = () => {
               }}
               onLogin={login}
               onPractice={startPractice}
+              onToday={!(init?.isToday ?? true) && init?.todayPostId ? () => openPost(init.todayPostId!) : null}
               onDone={() => {
                 setStory(false);
                 scrollRef.current?.scrollTo({ top: 0 });
@@ -465,9 +469,12 @@ export const App = () => {
               openPinPreview={pinFromStory}
               collection={init?.collection ?? []}
               day={day}
-              run={run}
+              // the official run stays the headline; a practice run after it is a secondary row
+              run={officialAfterPractice ? fromMine(counted!) : run}
+              practiceRun={officialAfterPractice ? run : null}
+              onWatchPractice={officialAfterPractice && tape ? () => setReplay({ kind: 'local', username: username ?? 'you', ...tape }) : null}
               username={username}
-              practice={runPractice}
+              practice={runPractice && !counted}
               counted={counted}
               player={init?.player ?? null}
               stats={init?.stats ?? null}
@@ -482,16 +489,16 @@ export const App = () => {
               onWall={() => setTab('wall')}
               onGraveyard={() => setTab('graveyard')}
               onReplay={
-                tape
+                tape && !officialAfterPractice
                   ? () => setReplay({ kind: 'local', username: username ?? 'you', ...tape })
                   : counted?.replay && username
                     ? () => setReplay({ kind: 'fetch', id: 'me', username })
                     : null
               }
             />
-            {init?.yesterday && (
+            {yday && (
               <div className="mt-6 px-4 sm:px-6">
-                <YesterdayRibbon y={init.yesterday} onOpen={openPost} />
+                <YesterdayRibbon y={yday} onOpen={openPost} />
               </div>
             )}
           </div>
@@ -505,14 +512,16 @@ export const App = () => {
               at={at}
               letter={day.letter}
               isToday={init?.isToday ?? true}
-              yesterday={init?.yesterday ? <YesterdayRibbon y={init.yesterday} onOpen={openPost} /> : null}
+              yesterday={yday ? <YesterdayRibbon y={yday} onOpen={openPost} /> : null}
+              onWrite={() => (counted ? startPractice() : setTab('write'))}
+              canWrite={!counted || counted.outcome !== 'survived'}
             />
           </div>
         )}
         {tab === 'graveyard' && (
           <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pb-6 pt-4 sm:px-6">
             <Graveyard letter={day.letter} isToday={init?.isToday ?? true} mine={counted} />
-            {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
+            {yday && <YesterdayRibbon y={yday} onOpen={openPost} />}
           </div>
         )}
       </main>

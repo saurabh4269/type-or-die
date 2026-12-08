@@ -201,11 +201,15 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
  * day after. Lit = survived, burnt = died, dashed outline = no run. Days before the first daily
  * page are dropped, and no letter after this post's day is ever shown.
  */
+/**
+ * The player's real calendar: days up to today (lit, burnt or outline) and "?" for tomorrow.
+ * `current` is the post's own day, underlined (an archive page underlines its day, not today).
+ */
 export const MatchStrip = ({ week, current, compact = false }: { week: StripMark[]; current: string; compact?: boolean }) => {
-  const upto = week.filter((w) => w.dayKey <= current);
-  const first = upto.findIndex((w) => !w.noPage);
+  const upto = week.filter((w) => !w.future);
+  const first = upto.findIndex((w) => !w.noPage || w.dayKey === current);
   const shown = first < 0 ? upto.slice(-1) : upto.slice(first);
-  const after = week.find((w) => w.dayKey > current);
+  const after = week.find((w) => w.future);
   return (
     <ol className="flex items-end justify-center" style={{ gap: compact ? 10 : 6 }} aria-label="Your recent days">
       {[...shown.map((w) => ({ w, next: false })), ...(after ? [{ w: after, next: true }] : [])].map(({ w, next }) => {

@@ -463,7 +463,13 @@ export const Writer = ({
               onDrop={block}
               onCut={hardcore ? block : undefined}
               onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
+              onBlur={() => {
+                setFocused(false);
+                // a run never loses the page: if anything steals focus mid-run, take it back
+                if (phaseRef.current === 'running') requestAnimationFrame(() => {
+                  if (phaseRef.current === 'running') taRef.current?.focus({ preventScroll: true });
+                });
+              }}
             />
           )}
         </div>

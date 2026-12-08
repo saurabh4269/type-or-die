@@ -86,13 +86,14 @@ api.get('/init', async (c) => {
     ]);
     if (mine && user) mine.replay = replays.has(user.userId);
     const week: WeekMark[] = await Promise.all(
-      stripOf(d).map(async (w) => {
+      // the strip is the player's real calendar up to today, on every page (archive pages included)
+      stripOf(today).map(async (w) => {
         const future = w.dayKey > today;
         const [m, post] = future
           ? [null, null]
           : await Promise.all([user ? getMine(w.dayKey, user.userId) : null, redis.get(`post:${w.dayKey}`)]);
         // noPage: no daily post existed that day (before the install), so there was nothing to miss
-        return { dayKey: w.dayKey, letter: future || w.dayKey > d ? null : w.letter, outcome: m?.outcome ?? null, future, noPage: !future && !post };
+        return { dayKey: w.dayKey, letter: future ? null : w.letter, outcome: m?.outcome ?? null, future, noPage: !future && !post };
       })
     );
     // stored per user since the collection shipped; days played before that come from the week's results

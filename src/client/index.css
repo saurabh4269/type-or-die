@@ -992,3 +992,8 @@ button:disabled {
     display: none;
   }
 }
+.cover-band {
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.08) 0 1px, transparent 1.5px) 0 0 / 9px 9px,
+    var(--cover);
+}

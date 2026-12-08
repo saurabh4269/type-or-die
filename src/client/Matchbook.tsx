@@ -20,13 +20,14 @@ export const Matchbook = ({
   tilt = 0,
 }: {
   dayKey: string;
-  outcome: Outcome;
+  /** null: the clean, unplayed cover */
+  outcome: Outcome | null;
   width?: number;
   label?: boolean;
   tilt?: number;
 }) => {
   const day = dayFor(dayKey);
-  const burnt = outcome !== 'survived';
+  const burnt = outcome !== null && outcome !== 'survived';
   const small = width < 90;
   return (
     <figure className="m-0 flex flex-col items-center" style={{ width }}>
@@ -34,10 +35,10 @@ export const Matchbook = ({
         className={`mb ${burnt ? 'mb-burnt' : 'mb-alive'} ${small ? 'mb-small' : ''}`}
         style={{ width, transform: tilt ? `rotate(${tilt}deg)` : undefined }}
         role="img"
-        aria-label={`Matchbook No. ${day.number}, ${burnt ? 'burnt' : 'still alive'}: ${day.prompt}`}
+        aria-label={`Matchbook No. ${day.number}${outcome ? (burnt ? ', burnt' : ', still alive') : ''}: ${day.prompt}`}
       >
         <img src={coverUrl(day.number)} alt="" draggable={false} />
-        {!burnt && (
+        {outcome === 'survived' && (
           <span className="mb-banner t-display" style={{ fontSize: width * 0.13 }}>
             Still alive
           </span>

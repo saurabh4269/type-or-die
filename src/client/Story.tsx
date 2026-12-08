@@ -4,6 +4,7 @@ import { fmtClock, type Day } from '../shared/day';
 import { api, openComment, tomorrowLine } from './lib';
 import { LastWords, type RunView } from './Result';
 import { ArrowIcon, BurntPile, MatchStrip, PaperScrap } from './ui';
+import { Matchbook } from './Matchbook';
 
 /**
  * The four tap-through cards right after a run: the moment, the numbers, the community, tomorrow.
@@ -21,6 +22,8 @@ export const Story = (p: {
   onPin: () => void;
   onLogin: () => void;
   onPractice: () => void;
+  /** archive pages: go to today's post instead of practising an old page */
+  onToday?: (() => void) | null;
   onDone: () => void;
 }) => {
   const { day, run } = p;
@@ -75,7 +78,8 @@ export const Story = (p: {
         : ['…', 'today'];
 
   const ORD = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
-  const ordinal = (n: number) => ORD[n] ?? `${n}th`;
+  const ordinal = (n: number) =>
+    ORD[n] ?? `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
   const headline2 = !p.username
     ? 'Not saved.'
     : p.practice
@@ -106,6 +110,16 @@ export const Story = (p: {
         </div>
       )}
       <p className="smallcaps mt-3">{died ? 'Your famous last words' : 'Your closing line'}</p>
+      {official && (
+        <div className="mt-6 flex items-center gap-4">
+          <Matchbook dayKey={day.dayKey} outcome={run.outcome} width={104} label={false} tilt={-3} />
+          <p className="t-display text-[26px] leading-tight">
+            Matchbook No. {day.number}
+            <br />
+            <span style={{ color: died ? 'var(--stamp)' : 'var(--ink)' }}>{died ? 'burnt.' : 'still alive.'}</span>
+          </p>
+        </div>
+      )}
     </div>,
     // 2. where you stand: one match per writer today, yours lit
     <div key="stats" className="rise">
@@ -133,7 +147,7 @@ export const Story = (p: {
           rank,
         ].map(([big, small]) => (
           <div key={small}>
-            <p className="t-display text-[44px] leading-none">{big}</p>
+            <p className="t-display text-[56px] leading-none">{big}</p>
             <p className="smallcaps mt-2">{small}</p>
           </div>
         ))}
@@ -195,7 +209,7 @@ export const Story = (p: {
 
       <button
         type="button"
-        className="story-body flex flex-1 flex-col justify-center py-6 text-left"
+        className="story-body flex flex-1 flex-col justify-start pb-6 pt-[7vh] text-left"
         onClick={next}
         aria-label={i < 3 ? 'Next card' : 'Go to summary'}
       >
@@ -203,14 +217,14 @@ export const Story = (p: {
       </button>
 
       <div className="flex flex-col gap-2">
-        {i === 2 && cta ? (
+        {(i === 2 || (i === 0 && died)) && cta ? (
           <button type="button" className="btn btn-stamp btn-cta w-full" onClick={cta.act} disabled={cta.label === 'Pinned to the Wall'}>
             <span>{cta.label}</span>
             <ArrowIcon />
           </button>
         ) : i === 3 ? (
-          <button type="button" className="btn btn-stamp btn-cta w-full" onClick={p.onPractice}>
-            <span>Practice again</span>
+          <button type="button" className="btn btn-stamp btn-cta w-full" onClick={p.onToday ?? p.onPractice}>
+            <span>{p.onToday ? 'Play today’s page' : 'Practice again'}</span>
             <ArrowIcon />
           </button>
         ) : null}
