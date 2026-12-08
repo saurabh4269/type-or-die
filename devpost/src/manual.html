@@ -1,0 +1,82 @@
+<!doctype html><html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#24211F;--red:#C8382A;--cream:#F4EAD5;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:700px;height:940px;background:var(--cream);}
+body{font-family:'Space Mono',monospace;color:var(--ink);position:relative;overflow:hidden;
+ background:radial-gradient(ellipse at 50% 40%, #F8F0DE 0%, #F1E5CC 70%, #E9DAB9 100%);}
+.frame{position:absolute;inset:14px;border:3px solid var(--ink);}
+.kicker{position:absolute;top:28px;left:34px;right:34px;display:flex;justify-content:space-between;font-family:'Press Start 2P';font-size:9px;letter-spacing:1px}
+.title{position:absolute;top:50px;left:34px;right:34px;background:var(--ink);color:var(--cream);padding:10px 18px 8px;display:flex;align-items:baseline;gap:16px}
+.title h1{font-family:'Archivo Black';font-size:38px;white-space:nowrap;letter-spacing:1px;line-height:1}
+.title span{font-size:12.5px;color:#E9B8AE}
+.steps{position:absolute;top:122px;left:34px;right:34px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.step{display:flex;gap:8px;font-size:12.5px;line-height:1.38}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--red);color:var(--cream);font-family:'Archivo Black';font-size:20px;display:flex;align-items:center;justify-content:center}
+.step b{font-weight:700}
+.shot{position:absolute;left:200px;top:300px;width:300px;height:290px;overflow:hidden;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink)}
+.shot img{width:300px;display:block}
+.lab{position:absolute;font-size:12.5px;line-height:1.25;font-weight:700;width:160px}
+.lab i{font-style:normal;font-weight:400;display:block;font-size:11.5px}
+.lab .n{font-family:'Archivo Black';color:var(--red);font-weight:400}
+svg.lines{position:absolute;inset:0;width:700px;height:940px;pointer-events:none}
+.inset{position:absolute;left:34px;top:632px;width:310px;border:2.5px dashed var(--ink);padding:12px 14px;background:#FBF5E7}
+.inset h3{font-family:'Archivo Black';font-size:16px;margin-bottom:6px}
+.matches{display:flex;gap:18px;margin:8px 0 6px 6px;align-items:flex-end}
+.m{width:6px;height:44px;background:#8B6A45;position:relative;border-radius:2px}
+.m:before{content:"";position:absolute;top:-10px;left:-5px;width:16px;height:18px;border-radius:50% 50% 45% 45%;background:var(--red)}
+.m.out:before{background:#3A3532}
+.m.out{background:#2E2A27;height:34px}
+.inset p{font-size:11.5px;line-height:1.35}
+.inset2{position:absolute;left:356px;top:632px;width:310px;border:2.5px solid var(--ink);padding:12px 14px;background:var(--ink);color:var(--cream)}
+.inset2 h3{font-family:'Archivo Black';font-size:16px;margin-bottom:6px;color:#F0A79A}
+.inset2 p{font-size:11.5px;line-height:1.4}
+.inset2 u{text-decoration-color:var(--red);text-decoration-thickness:3px;color:#fff}
+.foot{position:absolute;left:34px;right:34px;bottom:46px;font-size:10.5px;line-height:1.45;border-top:1.5px solid var(--ink);padding-top:6px}
+.page{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-family:'Archivo Black';font-size:13px}
+</style></head><body>
+<div class="frame"></div>
+<div class="kicker"><span>TYPE OR DIE</span><span>INSTRUCTION BOOKLET</span></div>
+<div class="title"><h1>HOW TO PLAY</h1><span>60 seconds · 1 banned letter</span></div>
+<div class="steps">
+ <div class="step"><div class="num">1</div><div>Open today's post and tap <b>Start typing</b>. Your first key starts a <b>60-second</b> clock.</div></div>
+ <div class="step"><div class="num">2</div><div>Keep writing to the prompt. <b>Pause for 5 seconds</b>, or type <b>today's banned letter</b>, and the page burns.</div></div>
+ <div class="step"><div class="num">3</div><div>Survive, and you score the number of <b>different real words</b> you wrote.*</div></div>
+</div>
+
+<div class="shot"><img src="2-writing-under-pressure.png"></div>
+
+<div class="lab" style="left:34px;top:290px;"><span class="n">A</span> TIME LEFT<i>the clock you're racing</i></div>
+<div class="lab" style="left:34px;top:375px;"><span class="n">B</span> TODAY'S LETTER<i>"NO V" — type it and you're out</i></div>
+<div class="lab" style="left:34px;top:460px;"><span class="n">C</span> THE MATCHES<i>one burns per second you go quiet</i></div>
+<div class="lab" style="left:528px;top:300px;"><span class="n">D</span> TODAY'S PROMPT<i>the same for everyone</i></div>
+<div class="lab" style="left:528px;top:400px;"><span class="n">E</span> THE FUSE<i>seconds left before it burns</i></div>
+<div class="lab" style="left:528px;top:500px;"><span class="n">F</span> YOUR WORDS<i>they fade to grey while you hesitate</i></div>
+
+<svg class="lines" viewBox="0 0 700 940">
+ <g stroke="#24211F" stroke-width="1.6" fill="#24211F">
+  <!-- A timer: shot (215..255, 318) -->
+  <line x1="150" y1="298" x2="252" y2="330"/><circle cx="252" cy="330" r="4" fill="#C8382A"/>
+  <!-- B NO V at ~ (218,348) -->
+  <line x1="170" y1="383" x2="230" y2="352"/><circle cx="230" cy="352" r="3.5"/>
+  <!-- C matches ~ (222,388) -->
+  <line x1="158" y1="468" x2="238" y2="394"/><circle cx="238" cy="394" r="3.5"/>
+  <!-- D prompt ~ (470,368) -->
+  <line x1="524" y1="308" x2="455" y2="369"/><circle cx="455" cy="369" r="3.5"/>
+  <!-- E fuse ~ (400,391) -->
+  <line x1="524" y1="408" x2="425" y2="393"/><circle cx="425" cy="393" r="3.5"/>
+  <!-- F words ~ (380,431) -->
+  <line x1="524" y1="508" x2="440" y2="433"/><circle cx="440" cy="433" r="3.5"/>
+ </g>
+</svg>
+
+<div class="inset"><h3>THE MATCHES</h3>
+ <div class="matches"><div class="m out"></div><div class="m out"></div><div class="m"></div><div class="m"></div><div class="m"></div></div>
+ <p>Go quiet for 2 seconds and five matches appear. One burns out every second. Type anything to save the rest.</p></div>
+<div class="inset2"><h3>THE BANNED LETTER</h3>
+ <p>Anywhere, any case, even mid-word: "my train is lea<u>v</u>" ends the run. That line becomes your <b>famous last words</b>.**</p></div>
+
+<div class="foot">* Words are checked against a 173k-word public-domain dictionary, so mashing keys scores nothing. Only your first run each day counts; later runs are practice.<br>** The Graveyard collects the letters that got everyone today.</div>
+<div class="page">— 6 —</div>
+</body></html>
