@@ -102,6 +102,7 @@ api.post('/start', async (c) => {
   if (!body || body.dayKey !== d) return c.json(fail('This post is for a different day.'), 400);
   if (!user) return c.json<StartResponse>({ type: 'start', practice: false });
   const practice = await markStart(d, user.userId);
+  console.log(`start ${d} u/${user.username}${practice ? ' (practice)' : ''}${body.hardcore ? ' hardcore' : ''}`);
   return c.json<StartResponse>({ type: 'start', practice });
 });
 
@@ -114,7 +115,10 @@ api.post('/finish', async (c) => {
 
   const elapsed = await serverElapsedFor(d, user.userId);
   const v = verifyRun(d, body, elapsed);
-  if (!v.ok) return c.json(fail(v.reason), 400);
+  if (!v.ok) {
+    console.warn(`finish rejected ${d} u/${user.username}: ${v.reason}`);
+    return c.json(fail(v.reason), 400);
+  }
 
   const counted = await recordFirstRun(d, user.userId, user.username, v, Boolean(body.hardcore), d === todayKey());
   const [mine, stats, player] = await Promise.all([
@@ -122,6 +126,7 @@ api.post('/finish', async (c) => {
     getDayStats(d),
     getPlayer(user.userId),
   ]);
+  console.log(`finish ${d} u/${user.username} ${v.outcome} ${v.score}w ${v.seconds}s${counted ? '' : ' (practice)'}`);
   return c.json<FinishResponse>({
     type: 'finish',
     practice: !counted,
@@ -221,6 +226,7 @@ api.post('/comment', async (c) => {
       runAs: 'USER',
     });
     await updateStored(d, user.userId, { commented: true });
+    console.log(`comment ${d} u/${user.username} ${body.kind} ${topLevel ? 'top-level' : 'reply-to-pin'}`);
     return c.json<CommentResponse>({ type: 'comment', commentId: comment.id, topLevel: parent === postId });
   } catch (error) {
     console.error('comment failed', error);
