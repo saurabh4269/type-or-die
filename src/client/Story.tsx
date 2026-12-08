@@ -56,7 +56,6 @@ export const Story = (p: {
 
   const official = !p.practice && p.counted;
   const len = run.lastWords.text.trim().length;
-  const qs = len < 34 ? 'text-[56px]' : len < 70 ? 'text-[46px]' : len < 120 ? 'text-[36px]' : 'text-[30px]';
 
   // card 3's one action
   let cta: { label: string; act: () => void } | null = null;
@@ -75,38 +74,66 @@ export const Story = (p: {
           : [`#${p.counted.rank}`, `of ${p.counted.of} today`]
         : ['…', 'today'];
 
+  const ORD = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+  const ordinal = (n: number) => ORD[n] ?? `${n}th`;
+  const headline2 = !p.username
+    ? 'Not saved.'
+    : p.practice
+      ? 'A practice page.'
+      : !p.counted
+        ? 'Saving…'
+        : p.counted.of <= 1
+          ? 'First at the desk.'
+          : `${ordinal(p.counted.rank)} on the page.`;
+  const crowd = official && p.counted ? Math.min(p.counted.of, 24) : 0;
+  const lastLine = run.lastWords.text.trim();
+
   const cards = [
-    // 1. the moment
-    died ? (
-      <div key="moment" className="rise">
-        <p className="eyebrow">{p.practice ? 'Practice · ' : ''}Famous last words</p>
-        <p className={`quote mt-3 ${qs}`}>
-          <LastWords run={run} />
-        </p>
-        <p className="mt-5 text-[22px] font-bold" style={{ color: 'var(--stamp)' }}>
-          {run.outcome === 'letter' ? `You typed ${L}.` : 'You went quiet.'}
-        </p>
-      </div>
-    ) : (
-      <div key="moment" className="rise">
-        <p className="eyebrow">{p.practice ? 'Practice · ' : ''}Sixty seconds</p>
-        <p className="t-display mt-2 text-[96px] leading-[0.85]">Survived.</p>
-        <p className="mt-4 text-[22px] font-bold" style={{ color: 'var(--stamp)' }}>
-          Not one {L}.
-        </p>
-      </div>
-    ),
-    // 2. the numbers, one bold row
+    // 1. the moment: one headline and the last words on a charred strip
+    <div key="moment" className="rise">
+      <p className="eyebrow">
+        {p.practice ? 'Practice · ' : ''}
+        {died ? `Page burned · ${fmtClock(run.seconds)}` : 'Page saved · 1:00'}
+      </p>
+      <p className="t-display mt-2 text-[54px] leading-[0.92]">
+        {run.outcome === 'letter' ? `${L} caught you.` : run.outcome === 'silence' ? 'You went quiet.' : 'Still standing.'}
+      </p>
+      {lastLine && (
+        <div className="charred mt-6">
+          <p className={`quote ${len < 40 ? 'text-[26px]' : len < 90 ? 'text-[21px]' : 'text-[18px]'}`}>
+            <LastWords run={run} />
+          </p>
+        </div>
+      )}
+      <p className="smallcaps mt-3">{died ? 'Your famous last words' : 'Your closing line'}</p>
+    </div>,
+    // 2. where you stand: one match per writer today, yours lit
     <div key="stats" className="rise">
-      <p className="eyebrow">Your page · No. {day.number}</p>
+      <p className="eyebrow">Today’s writers · No. {day.number}</p>
+      <p className="t-display mt-2 text-[48px] leading-[0.92]">{headline2}</p>
+      {crowd > 1 && p.counted && (
+        <div className="match-crowd mt-6" aria-label={`${p.counted.of} writers; you are number ${p.counted.rank}`}>
+          {Array.from({ length: crowd }, (_, k) => (
+            <span key={k} className="flex flex-col items-center gap-1">
+              <svg width="12" height="40" viewBox="0 0 12 40" aria-hidden="true">
+                <rect x="4" y="10" width="4" height="29" rx="1.5" fill="#c9a979" />
+                <ellipse cx="6" cy="7" rx="4.5" ry="6" fill={k + 1 === p.counted!.rank ? 'var(--stamp)' : 'var(--ink)'} />
+              </svg>
+              <span className="t-type text-[10px]" style={{ color: 'var(--stamp)', visibility: k + 1 === p.counted!.rank ? 'visible' : 'hidden' }}>
+                You
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="mt-6 grid grid-cols-3 gap-3">
         {[
-          [died ? fmtClock(run.seconds) : '1:00', died ? 'on the clock' : 'all of it'],
+          [died ? fmtClock(run.seconds) : '1:00', died ? (run.outcome === 'letter' ? `typed ${L}` : 'went quiet') : 'survived'],
           [String(run.score), run.score === 1 ? 'real word' : 'real words'],
           rank,
         ].map(([big, small]) => (
           <div key={small}>
-            <p className="t-display text-[52px] leading-none">{big}</p>
+            <p className="t-display text-[44px] leading-none">{big}</p>
             <p className="smallcaps mt-2">{small}</p>
           </div>
         ))}
@@ -116,19 +143,19 @@ export const Story = (p: {
     died ? (
       <div key="community" className="rise">
         <p className="eyebrow">The Graveyard</p>
-        <p className="t-display mt-2 text-[34px] leading-none">Words that killed us {p.isToday ? 'today' : 'here'}</p>
+        <p className="t-display mt-2 text-[48px] leading-[0.92]">{fatal && fatal.length === 0 ? 'An empty shelf.' : 'Last words live here.'}</p>
         <div className="mt-6">
           {fatal === null ? null : fatal.length ? (
             <BurntPile words={fatal.slice(0, 6).map((f) => ({ word: f.word, count: f.count }))} />
           ) : (
-            <p className="t-type text-[14px] muted">Everyone who died went quiet. No fatal words yet.</p>
+            <p className="t-type text-[14px] muted">Nobody has typed the {L} yet.</p>
           )}
         </div>
       </div>
     ) : (
       <div key="community" className="rise">
         <p className="eyebrow">The Wall</p>
-        <p className="t-display mt-2 text-[34px] leading-none">Survivors pin their pages here</p>
+        <p className="t-display mt-2 text-[48px] leading-[0.92]">A place for your page.</p>
         <div className="mt-6 flex flex-col gap-3">
           {(pieces ?? []).slice(0, 2).map((pc, k) => (
             <PaperScrap key={pc.id} tilt={k % 2 ? 1.2 : -1.4}>
@@ -143,7 +170,7 @@ export const Story = (p: {
     // 4. tomorrow
     <div key="tomorrow" className="rise">
       <p className="eyebrow">{p.isToday ? 'Tomorrow' : 'Keep going'}</p>
-      <p className="t-display mt-2 text-[40px] leading-none">{p.isToday ? 'A new letter at midnight.' : 'Today’s letter is waiting.'}</p>
+      <p className="t-display mt-2 text-[48px] leading-[0.92]">{p.isToday ? 'A new letter tomorrow.' : 'Today’s letter is waiting.'}</p>
       {p.week && (
         <div className="mt-6">
           <MatchStrip week={p.week} current={day.dayKey} />

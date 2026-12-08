@@ -193,6 +193,7 @@ export const Writer = ({
       barRef.current.style.transform = `scaleX(${(left / RUN_SECONDS).toFixed(4)})`;
     if (secsRef.current) secsRef.current.textContent = String(Math.ceil(left));
     barRef.current?.parentElement?.classList.toggle('late', left <= 10);
+    sheetRef.current?.classList.toggle('late', left <= 10);
 
     // Idle dread: the page blurs, fades and reddens as silence grows; one match burns per second.
     const dread = Math.min(
@@ -391,20 +392,19 @@ export const Writer = ({
           <i ref={barRef} />
         </div>
         <div className="flex items-center justify-between gap-3 px-5 pt-3 sm:px-8">
-          <p
-            className="t-type text-[14px] tracking-[0.02em]"
-            aria-label="time remaining"
-          >
-            <b style={{ color: 'var(--stamp)' }}>NO {L}</b>
-            <span className="muted"> · </span>
-            <span className="tnum">
-              <span ref={secsRef}>{RUN_SECONDS}</span>s
-            </span>
-            {practice && <span className="muted"> · practice</span>}
-            {hardcore && <span className="muted"> · hardcore</span>}
+          {/* the clock is the headline: "39s left." (red in the last 10 s) */}
+          <p className="secs-left t-display text-[38px] leading-none" aria-label="time remaining">
+            <span ref={secsRef} className="tnum">{RUN_SECONDS}</span>s left.
           </p>
           <div className="flex items-center gap-2">{meta}</div>
         </div>
+        {phase !== 'ready' && (
+          <p className="t-type px-5 pt-1 text-[12px] tracking-[0.04em] sm:px-8">
+            <b style={{ color: 'var(--stamp)' }}>NO {L}</b>
+            {practice && <span className="muted"> · practice</span>}
+            {hardcore && <span className="muted"> · hardcore</span>}
+          </p>
+        )}
         {/* before the first key the prompt is the hero below; once running it rides up here */}
         {phase !== 'ready' && (
           <p

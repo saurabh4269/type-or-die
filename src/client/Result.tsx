@@ -172,7 +172,20 @@ export const Result = (p: ResultProps) => {
         </div>
         <div className="rule mt-2" />
       </header>
-      <CoverArt src={art} bg={coverFor(day.dayKey).bg} weekday={day.weekday} className="mt-3 h-[110px]" />
+      <div className="px-4 pt-4 sm:px-6">
+        <p className="t-display text-[40px] leading-none">{p.practice ? 'Practice page.' : 'Your matchbook.'}</p>
+        {/* SLOT: the collectible "matchbook cover of the day" (survivor and burnt versions) replaces
+            this tinted art when it lands; keep the 3:2 frame and the stamp */}
+        <div className="matchbook-slot relative mt-3" data-slot="matchbook-cover">
+          <CoverArt src={art} bg={coverFor(day.dayKey).bg} weekday={day.weekday} className="h-full w-full" />
+          <span
+            className="t-type absolute bottom-2 left-2 rounded px-2 py-1 text-[12px] font-bold uppercase tracking-[0.06em]"
+            style={{ background: run.outcome === 'survived' ? 'var(--ink)' : 'var(--stamp)', color: 'var(--paper)' }}
+          >
+            No. {day.number} · {run.outcome === 'survived' ? 'survived' : 'burnt'}
+          </span>
+        </div>
+      </div>
 
       <div className="px-4 pt-5 sm:px-6">
         <VerdictCard day={day} run={run} username={p.username} />

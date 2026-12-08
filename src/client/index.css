@@ -711,3 +711,37 @@ button:disabled {
 .switch[aria-checked='true'] .switch-knob {
   transform: translateX(14px);
 }
+.secs-left {
+  transition: color 300ms var(--ease-out);
+}
+.late .secs-left {
+  color: var(--stamp);
+}
+
+/* a strip of paper with charred edges: the frame for famous last words */
+.charred {
+  position: relative;
+  padding: 18px 20px;
+  background:
+    radial-gradient(120% 140% at 50% 50%, #f4dcae 0 55%, #e6b878 75%, #a8652f 92%, #3a2414 100%);
+  clip-path: polygon(0% 6%, 4% 0%, 18% 3%, 33% 0%, 52% 4%, 70% 0%, 86% 3%, 100% 0%, 98% 22%, 100% 47%, 97% 70%, 100% 94%, 88% 100%, 70% 96%, 49% 100%, 30% 96%, 12% 100%, 0% 95%, 3% 72%, 0% 48%, 2% 24%);
+  color: var(--ink);
+}
+.charred .quote {
+  font-family: var(--type);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+.match-crowd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: flex-end;
+}
+.matchbook-slot {
+  aspect-ratio: 3 / 2;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -12px rgba(39, 36, 31, 0.6);
+}
