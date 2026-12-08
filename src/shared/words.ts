@@ -115,3 +115,16 @@ export const lastWords = (text: string, index: number = text.length): { text: st
   }
   return { text: text.slice(start, end), offset: start };
 };
+
+/** Index of the first character whose base letter is the banned one (é counts as e), or -1. */
+export const findBanned = (text: string, letter: string): number => {
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch.toLowerCase() === letter) return i;
+    if (ch.charCodeAt(0) > 127) {
+      const base = ch.normalize('NFD')[0]?.toLowerCase();
+      if (base === letter) return i;
+    }
+  }
+  return -1;
+};

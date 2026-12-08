@@ -1,525 +1,498 @@
 import './index.css';
 
-import {
-  canRunAsUser,
-  showLoginPrompt,
-  showShareSheet,
-  showToast,
-} from '@devvit/web/client';
-import {
-  StrictMode,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-} from 'react';
+import { context, navigateToPost, showLoginPrompt, showToast } from '@devvit/web/client';
+import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type {
-  InitResponse,
-  LeaderboardEntry,
-  ShareResponse,
-  SolveResponse,
-} from '../shared/api';
-import {
-  formatTime,
-  isSolved,
-  neighbours,
-  press,
-  prettyDay,
-  puzzleFor,
-  shareLine,
-  type Grid,
-} from '../shared/puzzle';
-import { api, clock, storage } from './lib';
-import { Tile } from './Tile';
+import type { CommentResponse, FinishRequest, FinishResponse, InitResponse, MyResult, StartResponse } from '../shared/api';
+import { DIFFICULTY, dayFor, isDayKey, prettyDay, todayKey, weekOf, WEEKDAY_NAMES, type Day } from '../shared/day';
+import { lastWords, scoreText, tokenAt, type Dictionary } from '../shared/words';
+import { api, ApiError, clock, loadDictionary, storage } from './lib';
+import { setSound, soundOn } from './sound';
+import { CommentSheet, Result, type RunView } from './Result';
+import { Graveyard, Wall, YesterdayRibbon } from './Community';
+import { Writer, type RunEnd } from './Writer';
+import { BannedStamp, SpeakerIcon, Spinner } from './ui';
 
-const HELP_SEEN_KEY = 'upvote-grid:help-seen';
+type Tab = 'write' | 'wall' | 'graveyard';
 
-const useTimer = (running: boolean, startedAt: number | null) => {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!running) return;
-    const id = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(id);
-  }, [running]);
-  return startedAt ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
+const postDay = (): string => {
+  const data = context?.postData as { dayKey?: unknown } | undefined;
+  return isDayKey(data?.dayKey) ? data.dayKey : todayKey();
 };
 
-const Leaderboard = ({
-  rows,
-  me,
-  solvers,
-}: {
-  rows: LeaderboardEntry[];
-  me: string | null;
-  solvers: number;
-}) => (
-  <div className="w-full">
-    <div className="flex justify-between text-xs uppercase tracking-widest text-gray-400 mb-2">
-      <span>Today’s leaderboard</span>
-      <span>{solvers} solved</span>
-    </div>
-    {rows.length === 0 ? (
-      <p className="text-sm text-gray-400">Nobody has solved it yet. Be first!</p>
-    ) : (
-      <ol className="flex flex-col gap-1">
-        {rows.map((r) => (
-          <li
-            key={r.username}
-            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm ${
-              r.username === me ? 'bg-[#ff4500]/20 ring-1 ring-[#ff4500]/60' : 'bg-white/5'
-            }`}
-          >
-            <span className="w-6 text-gray-400 tabular-nums">
-              {r.rank === 1 ? '🥇' : r.rank === 2 ? '🥈' : r.rank === 3 ? '🥉' : r.rank}
-            </span>
-            <span className="flex-1 truncate">u/{r.username}</span>
-            <span className="tabular-nums text-gray-300">{r.moves} taps</span>
-            <span className="tabular-nums text-gray-400 w-12 text-right">
-              {formatTime(r.seconds)}
-            </span>
-          </li>
-        ))}
-      </ol>
-    )}
-  </div>
-);
+const toast = (text: string) => {
+  try {
+    showToast(text);
+  } catch {
+    // outside Reddit (local harness)
+  }
+};
 
-const HowToPlay = ({ onClose }: { onClose: () => void }) => {
-  const demo: Grid = [true, false, true, true, false, true, true, false, true];
+const login = () => {
+  try {
+    showLoginPrompt();
+  } catch {
+    toast('Log in to Reddit to save.');
+  }
+};
+
+const openPost = (postId: string) => {
+  try {
+    navigateToPost(postId as `t3_${string}`);
+  } catch {
+    toast('Could not open that post here.');
+  }
+};
+
+const fromMine = (m: MyResult): RunView => ({
+  outcome: m.outcome,
+  seconds: m.seconds,
+  score: m.score,
+  text: m.text,
+  fatalIndex: m.fatalIndex,
+  fatalWord: m.fatalWord,
+  lastWords: m.lastWords,
+  hardcore: m.hardcore,
+});
+
+const fromEnd = (end: RunEnd, dict: Dictionary | null, letter: string, hardcore: boolean): RunView => {
+  const score = dict ? scoreText(dict, end.text, end.fatalIndex ?? Infinity).score : 0;
+  const fatalWord = end.fatalIndex !== null ? (tokenAt(end.text, end.fatalIndex)?.norm ?? letter) : null;
+  return {
+    outcome: end.outcome,
+    seconds: Math.round(end.seconds * 10) / 10,
+    score,
+    text: end.text,
+    fatalIndex: end.fatalIndex,
+    fatalWord,
+    lastWords: lastWords(end.text, end.fatalIndex ?? end.text.length),
+    hardcore,
+  };
+};
+
+/** The week strip: each weekday's banned letter, today circled. */
+const WeekStrip = ({ day }: { day: Day }) => {
+  const week = weekOf(day.dayKey);
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-sm rounded-2xl bg-[#1a282d] p-5 flex flex-col gap-4 shadow-2xl">
-        <h2 className="text-xl font-extrabold">How to play</h2>
-        <div className="flex gap-4 items-center">
-          <div className="grid grid-cols-3 gap-1 w-20 shrink-0" aria-hidden="true">
-            {demo.map((up, i) => (
-              <Tile key={i} up={up} small disabled highlight={[1, 3, 4, 5, 7].includes(i)} />
-            ))}
+    <div className="flex items-end justify-between gap-1" aria-label="This week's letters, easiest to hardest">
+      {week.map((d) => {
+        const on = d.dayKey === day.dayKey;
+        return (
+          <div key={d.dayKey} className="flex flex-1 flex-col items-center gap-1">
+            <span
+              className="t-stamp grid place-items-center rounded-full text-[15px]"
+              style={{
+                width: 30,
+                height: 30,
+                color: on ? 'var(--stamp)' : 'var(--pencil)',
+                border: on ? '2px solid var(--stamp)' : '1px dashed rgba(117,107,94,.5)',
+              }}
+            >
+              {d.letter.toUpperCase()}
+            </span>
+            <span className="smallcaps" style={{ fontSize: 9, letterSpacing: '.1em', color: on ? 'var(--ink)' : undefined }}>
+              {WEEKDAY_NAMES[d.weekday]}
+            </span>
           </div>
-          <p className="text-sm text-gray-200 leading-relaxed">
-            Tapping a tile flips it <b>and</b> the tiles above, below, left and right of it.
-            Upvotes become downvotes and back again.
-          </p>
-        </div>
-        <ul className="text-sm text-gray-300 flex flex-col gap-1.5 list-disc pl-5">
-          <li>Goal: every tile shows an orange upvote.</li>
-          <li>
-            <b>Par</b> is the fewest taps that can solve today’s grid. Can you match it?
-          </li>
-          <li>Fewer taps rank higher; time breaks ties.</li>
-          <li>A new grid drops every day at 00:05 UTC. Solve daily to grow your streak 🔥</li>
-        </ul>
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-full bg-[#ff4500] hover:bg-[#e03d00] h-11 font-bold cursor-pointer"
-        >
-          Let’s flip
-        </button>
-      </div>
+        );
+      })}
     </div>
   );
 };
 
 export const App = () => {
-  const [info, setInfo] = useState<InitResponse | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const puzzle = useMemo(() => (info ? puzzleFor(info.dayKey) : null), [info]);
+  const dayKey = postDay();
+  const day = dayFor(dayKey);
+  const L = day.letter.toUpperCase();
 
-  const [grid, setGrid] = useState<Grid>([]);
-  const [moves, setMoves] = useState<number[]>([]);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [finishedSeconds, setFinishedSeconds] = useState<number | null>(null);
-  const [hover, setHover] = useState<number | null>(null);
-  const [showHelp, setShowHelp] = useState(false);
-  const [result, setResult] = useState<SolveResponse | null>(null);
+  const [init, setInit] = useState<InitResponse | null>(null);
+  const [initError, setInitError] = useState<string | null>(null);
+  const [dict, setDict] = useState<Dictionary | null>(null);
+  const [dictError, setDictError] = useState(false);
+  const [tab, setTab] = useState<Tab>('write');
+  const [hardcore, setHardcore] = useState(storage.get('tt:hardcore') === '1');
+  const [sound, setSoundState] = useState(soundOn());
+  const [writing, setWriting] = useState(false); // a Writer is mounted (vs. a result)
+  const [running, setRunning] = useState(false); // the clock is ticking
+  const [runKey, setRunKey] = useState(0);
+  const [practice, setPractice] = useState(false);
+  const [run, setRun] = useState<RunView | null>(null);
+  const [runPractice, setRunPractice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [confirmShare, setConfirmShare] = useState(false);
-  const [sharing, setSharing] = useState(false);
-  const [shared, setShared] = useState(false);
-  const [showBoard, setShowBoard] = useState(false);
+  const [commentKind, setCommentKind] = useState<'score' | 'piece' | null>(null);
+  const [at, setAt] = useState(() => clock());
+  const [vvh, setVvh] = useState<number | null>(null);
+  const pending = useRef<FinishRequest | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const runHardcore = useRef(hardcore);
 
-  const solved = grid.length > 0 && isSolved(grid);
-  const resultRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (solved) resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [solved]);
-  const elapsed = useTimer(startedAt !== null && !solved, startedAt);
-  const seconds = finishedSeconds ?? elapsed;
-
-  const applyInit = useCallback((data: InitResponse) => {
-    setInfo(data);
-    setShared(data.mine?.shared ?? false);
-    setGrid(puzzleFor(data.dayKey).start);
-    if (!storage.get(HELP_SEEN_KEY)) setShowHelp(true);
-  }, []);
-  const failInit = useCallback(
-    (e: unknown) => setLoadError(e instanceof Error ? e.message : 'Failed to load'),
-    []
-  );
-  const fetchInit = useCallback(
-    () => api<InitResponse>('/api/init').then(applyInit, failInit),
-    [applyInit, failInit]
-  );
-
-  useEffect(() => {
-    void fetchInit();
-  }, [fetchInit]);
-
-  const load = () => {
-    setLoadError(null);
-    void fetchInit();
-  };
-
-  const restart = () => {
-    if (!puzzle) return;
-    setGrid(puzzle.start);
-    setMoves([]);
-    setStartedAt(null);
-    setFinishedSeconds(null);
-    setResult(null);
-    setSaveError(null);
-  };
-
-  const submit = async (finalMoves: number[], secs: number) => {
-    if (!info) return;
-    if (!info.username) return; // logged out: the result card offers login instead
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const res = await api<SolveResponse>('/api/solve', {
-        dayKey: info.dayKey,
-        moves: finalMoves,
-        seconds: secs,
+  const loadInit = useCallback(() => {
+    api<InitResponse>('/api/init')
+      .then((r) => {
+        setInit(r);
+        setAt(clock());
+        if (r.mine) {
+          setRun(fromMine(r.mine));
+          setRunPractice(false);
+          setWriting(false);
+        } else {
+          setWriting(true);
+        }
+      })
+      .catch((e: unknown) => {
+        setInitError(e instanceof Error ? e.message : 'Could not load today’s page.');
+        setWriting(true);
       });
-      setResult(res);
-      setInfo({ ...info, mine: res.mine, solvers: res.solvers, leaderboard: res.leaderboard, stats: res.stats });
-      setShared(res.mine.shared);
-    } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Could not save your score');
-    } finally {
-      setSaving(false);
-    }
+  }, []);
+
+  useEffect(() => {
+    loadInit();
+    loadDictionary()
+      .then(setDict)
+      .catch(() => setDictError(true));
+  }, [loadInit]);
+
+  // Size the app to the visual viewport so the on-screen keyboard never covers the page.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => {
+      setVvh(vv.height);
+      document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
+    };
+    onResize();
+    vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
+    };
+  }, []);
+
+  const username = init?.username ?? null;
+  const counted = init?.mine ?? null;
+
+  const submit = useCallback(
+    (req: FinishRequest, isPractice: boolean) => {
+      if (!username) return;
+      setSaving(true);
+      setSaveError(null);
+      pending.current = req;
+      storage.set(`tt:pending:${req.dayKey}`, JSON.stringify(req));
+      api<FinishResponse>('/api/finish', req)
+        .then((r) => {
+          pending.current = null;
+          storage.del(`tt:pending:${req.dayKey}`);
+          setInit((prev) => (prev ? { ...prev, mine: r.mine, stats: r.stats, player: r.player } : prev));
+          setRunPractice(r.practice || isPractice);
+          if (!r.practice && r.mine) setRun(fromMine(r.mine));
+        })
+        .catch((e: unknown) => {
+          if (e instanceof ApiError && e.status === 400) {
+            pending.current = null;
+            storage.del(`tt:pending:${req.dayKey}`);
+          }
+          setSaveError(e instanceof Error ? `Not saved: ${e.message}` : 'Not saved.');
+        })
+        .finally(() => setSaving(false));
+    },
+    [username]
+  );
+
+  const onStart = useCallback(() => {
+    setRunning(true);
+    api<StartResponse>('/api/start', { dayKey, hardcore: runHardcore.current }).catch(() => {
+      // the run still works; the server will just have no start time
+    });
+  }, [dayKey]);
+
+  const onEnd = useCallback(
+    (end: RunEnd) => {
+      const view = fromEnd(end, dict, day.letter, runHardcore.current);
+      setRunning(false);
+      setRun(view);
+      setRunPractice(practice);
+      setWriting(false);
+      setAt(clock());
+      scrollRef.current?.scrollTo({ top: 0 });
+      submit(
+        {
+          dayKey,
+          text: end.text,
+          outcome: end.outcome,
+          seconds: end.seconds,
+          fatalIndex: end.fatalIndex,
+          hardcore: runHardcore.current,
+        },
+        practice
+      );
+    },
+    [dict, day.letter, practice, submit, dayKey]
+  );
+
+  const startPractice = () => {
+    runHardcore.current = hardcore;
+    setPractice(Boolean(counted) || practice);
+    setRun(null);
+    setSaveError(null);
+    setRunKey((k) => k + 1);
+    setWriting(true);
+    setTab('write');
+    scrollRef.current?.scrollTo({ top: 0 });
   };
 
-  const tap = (i: number) => {
-    if (solved || !puzzle) return;
-    const next = press(grid, i);
-    const nextMoves = [...moves, i];
-    const start = startedAt ?? clock();
-    if (startedAt === null) setStartedAt(start);
-    setGrid(next);
-    setMoves(nextMoves);
-    if (isSolved(next)) {
-      const secs = Math.max(1, Math.round((clock() - start) / 1000));
-      setFinishedSeconds(secs);
-      void submit(nextMoves, secs);
-    }
-  };
-
-  const undo = () => {
-    if (solved || moves.length === 0) return;
-    const last = moves[moves.length - 1]!;
-    setGrid(press(grid, last));
-    setMoves(moves.slice(0, -1));
-  };
-
-  const shareText =
-    info && puzzle
-      ? shareLine(
-          puzzle.number,
-          puzzle.par,
-          info.mine?.moves ?? moves.length,
-          info.mine?.seconds ?? seconds
-        )
-      : '';
-
-  const postComment = async (e: MouseEvent<HTMLButtonElement>) => {
-    if (!info) return;
-    setSharing(true);
+  const pin = async () => {
     try {
-      // Experimental client check that the user granted the comment scope.
-      const allowed = await canRunAsUser(e.nativeEvent).catch(() => true);
-      if (!allowed) {
-        showToast('Comment permission was not granted, so nothing was posted.');
-        return;
-      }
-      await api<ShareResponse>('/api/share', { dayKey: info.dayKey });
-      setShared(true);
-      showToast('Posted to the comments!');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not post the comment');
-    } finally {
-      setSharing(false);
-      setConfirmShare(false);
+      await api('/api/wall/pin', {});
+      setInit((prev) => (prev && prev.mine ? { ...prev, mine: { ...prev.mine, pinned: true } } : prev));
+      toast('Pinned to the Wall.');
+      setTab('wall');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not pin.');
     }
   };
 
-  if (loadError) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-3 bg-[#0b1416] text-white p-6 text-center">
-        <p className="text-lg font-bold">The grid didn’t load</p>
-        <p className="text-sm text-gray-400">{loadError}</p>
-        <button type="button" onClick={load} className="rounded-full bg-[#ff4500] px-6 h-10 font-bold cursor-pointer">
-          Try again
+  const postComment = async (message: string) => {
+    if (!commentKind) return;
+    const r = await api<CommentResponse>('/api/comment', { dayKey, kind: commentKind, message });
+    setInit((prev) => (prev && prev.mine ? { ...prev, mine: { ...prev.mine, commented: true } } : prev));
+    setCommentKind(null);
+    toast(r.topLevel ? 'Posted to the comments.' : 'Replied under the pinned comment.');
+  };
+
+  // whenever the result replaces the page (or a new page starts), start at the top
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 });
+  }, [writing, runKey]);
+
+  const toggleSound = () => {
+    setSound(!sound);
+    setSoundState(!sound);
+  };
+
+  const isPracticeRun = Boolean(counted) || practice;
+
+  // ---------- pieces of the start screen ----------
+  const top = (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <p className="smallcaps">
+          No. {day.number} · {prettyDay(dayKey)} · {DIFFICULTY[day.weekday]}
+        </p>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleSound();
+          }}
+          className="rounded p-1"
+          style={{ background: 'transparent', border: 0, color: sound ? 'var(--ink)' : 'var(--pencil)' }}
+          aria-pressed={sound}
+          title={sound ? 'Sound on' : 'Sound off'}
+        >
+          <SpeakerIcon on={sound} />
         </button>
       </div>
-    );
-  }
-
-  if (!info || !puzzle) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-[#0b1416] text-gray-400">
-        Shuffling today’s grid…
+      <div className="mt-1 flex items-start gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="t-serif text-[34px] font-semibold italic leading-none tracking-tight">Tongue-Tied</h1>
+          <p className="t-type mt-3 text-[18px] leading-snug">“{day.prompt}”</p>
+        </div>
+        <BannedStamp letter={day.letter} size={92} slam rot={-9} />
       </div>
-    );
-  }
+      {init && !init.isToday && (
+        <p className="mt-3 rounded px-3 py-2 text-[13px]" style={{ background: 'var(--paper-2)' }}>
+          This is the page for {prettyDay(dayKey)}.{' '}
+          {init.todayPostId ? (
+            <button type="button" className="link" onClick={() => openPost(init.todayPostId!)}>
+              Today’s letter is waiting →
+            </button>
+          ) : (
+            'A new letter arrives every day.'
+          )}
+        </p>
+      )}
+      <div className="rule mt-4" />
+    </div>
+  );
 
-  const highlighted = hover !== null && !solved ? neighbours(hover) : [];
-  const downCount = grid.filter((g) => !g).length;
-  const delta = moves.length - puzzle.par;
+  const below = (
+    <div className="flex flex-col gap-4">
+      <p className="text-[15px] leading-snug">
+        Stop for <b>5 seconds</b> and the page burns. Type a{' '}
+        <b style={{ color: 'var(--stamp)' }}>{L}</b> and you’re done. Every real word scores.
+      </p>
+      <label className="flex cursor-pointer items-start gap-3 text-[14px]">
+        <input
+          type="checkbox"
+          checked={hardcore}
+          onChange={(e) => {
+            setHardcore(e.target.checked);
+            runHardcore.current = e.target.checked;
+            storage.set('tt:hardcore', e.target.checked ? '1' : '0');
+          }}
+          className="mt-1 h-4 w-4 accent-[#c2321f]"
+        />
+        <span>
+          <b>Hardcore</b> <span className="muted">· no backspace, and your words blur after 2 seconds. Earns a skull on the Wall.</span>
+        </span>
+      </label>
+      {isPracticeRun && <p className="smallcaps">Practice run · your first page already counted</p>}
+      {!username && init && <p className="smallcaps">Playing logged out · log in to put your page on the board</p>}
+      <div className="rule" />
+      <WeekStrip day={day} />
+      {dictError && (
+        <p className="text-[14px]" style={{ color: 'var(--stamp)' }}>
+          The dictionary didn’t load.{' '}
+          <button
+            type="button"
+            className="link"
+            onClick={() => {
+              setDictError(false);
+              loadDictionary()
+                .then(setDict)
+                .catch(() => setDictError(true));
+            }}
+          >
+            Retry
+          </button>
+        </p>
+      )}
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-[#0b1416] text-white flex flex-col items-center px-4 py-4 gap-4">
-      {showHelp && (
-        <HowToPlay
-          onClose={() => {
-            storage.set(HELP_SEEN_KEY, '1');
-            setShowHelp(false);
-          }}
-        />
-      )}
+    <div
+      className="desk flex flex-col"
+      style={{ height: vvh ? `${vvh}px` : '100dvh', position: 'fixed', inset: 0, bottom: 'auto' }}
+    >
+      <main ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 sm:px-6 sm:pt-6" style={{ paddingBottom: 24 }}>
+        {initError && (
+          <div className="card mx-auto mb-3 max-w-[720px] px-4 py-3 text-[14px]">
+            {initError}{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                setInitError(null);
+                loadInit();
+              }}
+            >
+              Retry
+            </button>{' '}
+            <span className="muted">(you can still write a practice page)</span>
+          </div>
+        )}
 
-      <header className="w-full max-w-md flex items-start justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-[#ff8b60]">
-            #{puzzle.number} · {prettyDay(info.dayKey)}
-          </p>
-          <h1 className="text-2xl font-extrabold leading-tight">Upvote Grid</h1>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setShowBoard((s) => !s)}
-            className="rounded-full bg-white/10 hover:bg-white/20 px-3 h-9 text-sm cursor-pointer"
-          >
-            🏆 {info.solvers}
-          </button>
-          <button
-            type="button"
-            aria-label="How to play"
-            onClick={() => setShowHelp(true)}
-            className="rounded-full bg-white/10 hover:bg-white/20 w-9 h-9 text-sm font-bold cursor-pointer"
-          >
-            ?
-          </button>
-        </div>
-      </header>
+        {tab === 'write' && !init && !initError && (
+          <div className="paper mx-auto max-w-[720px] px-6 py-10 text-center">
+            <p className="t-type">
+              Feeding paper into the typewriter <Spinner />
+            </p>
+          </div>
+        )}
 
-      {!info.isToday && (
-        <p className="w-full max-w-md rounded-lg bg-[#7193ff]/15 text-[#b9c9ff] text-xs px-3 py-2">
-          This is the grid from {prettyDay(info.dayKey)}. Scores still count on its leaderboard,
-          but only today’s grid grows your streak.
-        </p>
-      )}
+        {tab === 'write' && (init || initError) && writing && (
+          <Writer
+            key={runKey}
+            letter={day.letter}
+            dict={dict}
+            hardcore={hardcore}
+            practice={isPracticeRun}
+            top={top}
+            below={below}
+            onStart={onStart}
+            onEnd={onEnd}
+            scrollRef={scrollRef}
+          />
+        )}
 
-      {info.mine && !result && (
-        <p className="w-full max-w-md rounded-lg bg-white/5 text-gray-300 text-xs px-3 py-2">
-          Your best: <b>{info.mine.moves} taps</b> in {formatTime(info.mine.seconds)} (rank #
-          {info.mine.rank}). Play again to beat it.
-        </p>
-      )}
-
-      <div className="w-full max-w-md grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-xl bg-white/5 py-2">
-          <p className="text-[10px] uppercase tracking-widest text-gray-400">Taps</p>
-          <p className={`text-xl font-bold tabular-nums ${delta > 0 ? 'text-[#ff8b60]' : ''}`}>
-            {moves.length}
-          </p>
-        </div>
-        <div className="rounded-xl bg-white/5 py-2">
-          <p className="text-[10px] uppercase tracking-widest text-gray-400">Par</p>
-          <p className="text-xl font-bold tabular-nums">{puzzle.par}</p>
-        </div>
-        <div className="rounded-xl bg-white/5 py-2">
-          <p className="text-[10px] uppercase tracking-widest text-gray-400">Time</p>
-          <p className="text-xl font-bold tabular-nums">{formatTime(seconds)}</p>
-        </div>
-      </div>
-
-      <div
-        className="grid grid-cols-5 gap-2 w-full max-w-[22rem]"
-        onPointerLeave={() => setHover(null)}
-      >
-        {grid.map((up, i) => (
-          <div key={i} onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(i)}>
-            <Tile
-              up={up}
-              onPress={() => tap(i)}
-              disabled={solved}
-              highlight={highlighted.includes(i)}
-              label={`Row ${Math.floor(i / 5) + 1}, column ${(i % 5) + 1}, ${up ? 'upvote' : 'downvote'}`}
+        {tab === 'write' && !writing && run && (
+          <div className="mx-auto max-w-[720px]">
+            <Result
+              day={day}
+              run={run}
+              username={username}
+              practice={runPractice}
+              counted={counted}
+              player={init?.player ?? null}
+              stats={init?.stats ?? null}
+              saving={saving}
+              saveError={saveError}
+              isToday={init?.isToday ?? true}
+              onRetrySave={() => pending.current && submit(pending.current, runPractice)}
+              onLogin={login}
+              onPin={pin}
+              onComment={(k) => setCommentKind(k)}
+              onPractice={startPractice}
+              onWall={() => setTab('wall')}
+              onGraveyard={() => setTab('graveyard')}
             />
-          </div>
-        ))}
-      </div>
-
-      {!solved && (
-        <div className="flex items-center gap-3 text-sm">
-          <span className="text-gray-400">
-            {downCount} downvote{downCount === 1 ? '' : 's'} left
-          </span>
-          <button
-            type="button"
-            onClick={undo}
-            disabled={moves.length === 0}
-            className="rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 px-4 h-9 cursor-pointer"
-          >
-            ↶ Undo
-          </button>
-          <button
-            type="button"
-            onClick={restart}
-            disabled={moves.length === 0}
-            className="rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40 px-4 h-9 cursor-pointer"
-          >
-            Restart
-          </button>
-        </div>
-      )}
-
-      {solved && (
-        <section
-          ref={resultRef}
-          className="w-full max-w-md rounded-2xl bg-[#1a282d] p-4 flex flex-col gap-3 shadow-xl">
-          <div className="text-center">
-            <p className="text-3xl">🎉</p>
-            <h2 className="text-xl font-extrabold">All upvoted!</h2>
-            <p className="text-sm text-gray-300">
-              {moves.length} taps in {formatTime(seconds)}.{' '}
-              {delta === 0
-                ? 'Right on par. Perfect!'
-                : delta < 0
-                  ? 'Under par?!'
-                  : `${delta} over par. The perfect line is out there.`}
-            </p>
-          </div>
-
-          {!info.username && (
-            <button
-              type="button"
-              onClick={() => showLoginPrompt()}
-              className="rounded-full bg-[#ff4500] h-10 font-bold cursor-pointer"
-            >
-              Log in to save your score
-            </button>
-          )}
-          {saving && <p className="text-center text-sm text-gray-400">Saving your score…</p>}
-          {saveError && <p className="text-center text-sm text-[#ff8b60]">{saveError}</p>}
-
-          {result && (
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-white/5 py-2">
-                <p className="text-[10px] uppercase tracking-widest text-gray-400">Rank</p>
-                <p className="text-lg font-bold">
-                  #{result.mine.rank}
-                  <span className="text-xs text-gray-400"> / {result.solvers}</span>
-                </p>
+            {init?.yesterday && (
+              <div className="mt-4">
+                <YesterdayRibbon y={init.yesterday} onOpen={openPost} />
               </div>
-              <div className="rounded-xl bg-white/5 py-2">
-                <p className="text-[10px] uppercase tracking-widest text-gray-400">Streak</p>
-                <p className="text-lg font-bold">🔥 {result.stats.streak}</p>
-              </div>
-              <div className="rounded-xl bg-white/5 py-2">
-                <p className="text-[10px] uppercase tracking-widest text-gray-400">Solved</p>
-                <p className="text-lg font-bold">{result.stats.solvedDays}</p>
-              </div>
-            </div>
-          )}
-          {result && !result.improved && (
-            <p className="text-center text-xs text-gray-400">
-              Your earlier best ({result.mine.moves} taps, {formatTime(result.mine.seconds)}) still stands.
-            </p>
-          )}
-
-          <div className="flex flex-wrap gap-2 justify-center">
-            {info.username && info.mine && !shared && (
-              <button
-                type="button"
-                onClick={() => setConfirmShare(true)}
-                className="rounded-full bg-[#ff4500] hover:bg-[#e03d00] px-4 h-10 font-bold cursor-pointer"
-              >
-                💬 Brag in the comments
-              </button>
             )}
-            {shared && (
-              <span className="rounded-full bg-white/5 px-4 h-10 flex items-center text-sm text-gray-300">
-                ✓ Shared in comments
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => void showShareSheet({ text: shareText }).catch(() => undefined)}
-              className="rounded-full bg-white/10 hover:bg-white/20 px-4 h-10 cursor-pointer"
-            >
-              Share link
-            </button>
-            <button
-              type="button"
-              onClick={restart}
-              className="rounded-full bg-white/10 hover:bg-white/20 px-4 h-10 cursor-pointer"
-            >
-              Play again
-            </button>
           </div>
+        )}
 
-          <Leaderboard rows={info.leaderboard} me={info.username} solvers={info.solvers} />
-        </section>
+        {tab === 'wall' && (
+          <div className="mx-auto flex max-w-[720px] flex-col gap-4">
+            <Wall loggedIn={Boolean(username)} isMod={init?.isMod ?? false} at={at} letter={day.letter} />
+            {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
+          </div>
+        )}
+        {tab === 'graveyard' && (
+          <div className="mx-auto flex max-w-[720px] flex-col gap-4">
+            <Graveyard letter={day.letter} />
+            {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
+          </div>
+        )}
+      </main>
+
+      {/* tabs: hidden while a page is being written */}
+      {!running && (
+        <nav
+          className="tabs mx-auto w-full max-w-[720px] px-3"
+          role="tablist"
+          aria-label="Sections"
+          style={{ borderTop: '1px solid rgba(244,236,220,.12)' }}
+        >
+          {(
+            [
+              ['write', run && !writing ? 'Your page' : 'Write'],
+              ['wall', 'Wall'],
+              ['graveyard', 'Graveyard'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              className="tab"
+              aria-selected={tab === id}
+              onClick={() => {
+                setTab(id);
+                setAt(clock());
+                scrollRef.current?.scrollTo({ top: 0 });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       )}
 
-      {!solved && showBoard && (
-        <section className="w-full max-w-md rounded-2xl bg-[#1a282d] p-4">
-          <Leaderboard rows={info.leaderboard} me={info.username} solvers={info.solvers} />
-          {info.stats && (
-            <p className="mt-3 text-xs text-gray-400">
-              Your streak: 🔥 {info.stats.streak} (best {info.stats.bestStreak}) ·{' '}
-              {info.stats.solvedDays} grids solved
-            </p>
-          )}
-        </section>
-      )}
-
-      {confirmShare && (
-        <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#1a282d] p-5 flex flex-col gap-3 shadow-2xl">
-            <h2 className="text-lg font-extrabold">Post this comment as u/{info.username}?</h2>
-            <p className="rounded-lg bg-black/30 p-3 text-sm text-gray-200">{shareText}</p>
-            <p className="text-xs text-gray-400">
-              It appears under this post from your account. Totally optional.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setConfirmShare(false)}
-                className="rounded-full bg-white/10 hover:bg-white/20 px-4 h-10 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={sharing}
-                onClick={(e) => void postComment(e)}
-                className="rounded-full bg-[#ff4500] hover:bg-[#e03d00] disabled:opacity-50 px-4 h-10 font-bold cursor-pointer"
-              >
-                {sharing ? 'Posting…' : 'Post comment'}
-              </button>
-            </div>
-          </div>
-        </div>
+      {commentKind && counted && (
+        <CommentSheet
+          day={day}
+          kind={commentKind}
+          counted={counted}
+          streak={init?.player?.streak ?? null}
+          onCancel={() => setCommentKind(null)}
+          onPost={postComment}
+        />
       )}
     </div>
   );

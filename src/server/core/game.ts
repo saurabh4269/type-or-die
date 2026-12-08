@@ -1,7 +1,7 @@
 import { redis } from '@devvit/web/server';
 import type { DayStats, MyResult, Outcome, Piece, PlayerStats, Yesterday } from '../../shared/api';
 import { addDays, dayFor, FUSE_SECONDS, RUN_SECONDS } from '../../shared/day';
-import { lastWords, scoreText, tokenAt } from '../../shared/words';
+import { findBanned, lastWords, scoreText, tokenAt } from '../../shared/words';
 import { MAX_TEXT, maskProfanity } from '../../shared/text';
 import { dictionary } from './dict';
 
@@ -129,8 +129,7 @@ export const verifyRun = (
   seconds = Math.max(0, Math.min(RUN_SECONDS, seconds));
   if (outcome === 'survived') seconds = RUN_SECONDS;
 
-  const lower = text.toLowerCase();
-  const first = lower.indexOf(day.letter);
+  const first = findBanned(text, day.letter);
   let fatalIndex: number | null = null;
   if (outcome === 'letter') {
     if (first < 0) return { ok: false, reason: 'No banned letter found.' };

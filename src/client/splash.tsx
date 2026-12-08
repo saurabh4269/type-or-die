@@ -4,9 +4,9 @@ import { context, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
-import { formatTime, isDayKey, prettyDay, puzzleFor, todayKey } from '../shared/puzzle';
+import { DIFFICULTY, dayFor, fmtClock, isDayKey, prettyDay, todayKey, weekOf, WEEKDAY_NAMES } from '../shared/day';
 import { api } from './lib';
-import { Tile } from './Tile';
+import { BannedStamp } from './ui';
 
 const postDay = (): string => {
   const data = context?.postData as { dayKey?: unknown } | undefined;
@@ -14,56 +14,106 @@ const postDay = (): string => {
 };
 
 export const Splash = () => {
-  const day = postDay();
-  const puzzle = puzzleFor(day);
+  const dayKey = postDay();
+  const day = dayFor(dayKey);
+  const L = day.letter.toUpperCase();
   const [info, setInfo] = useState<InitResponse | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    api<InitResponse>('/api/init').then(setInfo).catch(() => setInfo(null));
+    api<InitResponse>('/api/init')
+      .then(setInfo)
+      .catch(() => setFailed(true));
   }, []);
 
-  const play = (e: MouseEvent<HTMLButtonElement>) => requestExpandedMode(e.nativeEvent, 'game');
+  const open = (e: MouseEvent<HTMLButtonElement>) => requestExpandedMode(e.nativeEvent, 'game');
+
+  const s = info?.stats;
+  const mine = info?.mine;
+  let statsLine: string;
+  if (!info) statsLine = failed ? 'A new letter every day.' : ' ';
+  else if (!s || s.played === 0) statsLine = `Nobody has tried today’s letter yet. Go first.`;
+  else {
+    const pct = Math.round((s.survived / s.played) * 100);
+    statsLine = `${s.played} wrote · ${pct}% survived${s.deadliest ? ` · deadliest word: “${s.deadliest.word}”` : ''}`;
+  }
+
+  let mineLine: string | null = null;
+  if (mine) {
+    mineLine =
+      mine.outcome === 'survived'
+        ? `You: ${mine.score} words, survived${mine.of > 1 ? ` · #${mine.rank} of ${mine.of}` : ''}`
+        : mine.outcome === 'letter'
+          ? `You died on “${mine.fatalWord}” at ${fmtClock(mine.seconds)} · ${mine.score} words`
+          : `You went quiet at ${fmtClock(mine.seconds)} · ${mine.score} words`;
+  }
+
+  const week = weekOf(dayKey);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen gap-3 px-4 py-3 bg-[#0b1416] text-white">
-      <div className="flex items-center gap-4 w-full max-w-sm">
-        <div className="grid grid-cols-5 gap-[3px] w-24 shrink-0" aria-hidden="true">
-          {puzzle.start.map((up, i) => (
-            <Tile key={i} up={up} small disabled />
-          ))}
-        </div>
-        <div className="flex flex-col gap-1 min-w-0">
-          <p className="text-xs uppercase tracking-widest text-[#ff8b60]">
-            Daily puzzle #{puzzle.number} · {prettyDay(day)}
-          </p>
-          <h1 className="text-2xl font-extrabold leading-tight">Upvote Grid</h1>
-          <p className="text-sm text-gray-300 leading-snug">
-            Tap a tile to flip it and its neighbours. Turn every tile into an upvote.
-          </p>
-        </div>
-      </div>
-
-      <div className="flex gap-2 text-xs text-gray-300">
-        <span className="rounded-full bg-white/10 px-3 py-1">Par {puzzle.par}</span>
-        <span className="rounded-full bg-white/10 px-3 py-1">
-          {info ? `${info.solvers} solved` : '…'}
-        </span>
-        {info?.leaderboard[0] && (
-          <span className="rounded-full bg-white/10 px-3 py-1 truncate max-w-[45%]">
-            🥇 u/{info.leaderboard[0].username}
-          </span>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={play}
-        className="rounded-full bg-[#ff4500] hover:bg-[#e03d00] active:scale-95 transition px-8 h-11 font-bold text-base cursor-pointer"
+    <div className="desk flex h-screen items-center justify-center overflow-hidden px-3 py-3">
+      <div
+        className="paper flex h-full max-h-[488px] w-full max-w-[560px] flex-col px-5 py-4"
+        style={{ transform: 'rotate(-0.6deg)' }}
       >
-        {info?.mine
-          ? `Solved in ${info.mine.moves} · ${formatTime(info.mine.seconds)} · Play again`
-          : 'Play today’s grid'}
-      </button>
+        <div className="flex items-center justify-between">
+          <p className="smallcaps">
+            No. {day.number} · {prettyDay(dayKey)}
+          </p>
+          <p className="smallcaps" style={{ color: day.weekday === 0 ? 'var(--stamp)' : undefined }}>
+            {DIFFICULTY[day.weekday]}
+          </p>
+        </div>
+
+        <div className="flex min-h-0 flex-1 items-center gap-4 py-2">
+          <BannedStamp letter={day.letter} size={104} slam rot={-9} style={{ flex: 'none' }} />
+          <div className="min-w-0">
+            <h1 className="t-serif text-[clamp(24px,7.4vw,32px)] font-semibold italic leading-none tracking-tight">Tongue-Tied</h1>
+            <p className="mt-2 text-[15px] leading-snug">
+              Write for 60 seconds. Don’t stop. Never type the letter{' '}
+              <b style={{ color: 'var(--stamp)' }}>{L}</b>.
+            </p>
+          </div>
+        </div>
+
+        <p className="t-type text-[17px] leading-snug" style={{ textWrap: 'balance' }}>
+          “{day.prompt}”
+        </p>
+
+        <div className="mt-3 flex justify-between gap-1" aria-hidden="true">
+          {week.map((d) => {
+            const on = d.dayKey === dayKey;
+            return (
+              <span key={d.dayKey} className="flex flex-1 flex-col items-center">
+                <span
+                  className="t-stamp grid place-items-center rounded-full text-[13px]"
+                  style={{
+                    width: 24,
+                    height: 24,
+                    color: on ? 'var(--stamp)' : 'var(--pencil)',
+                    border: on ? '2px solid var(--stamp)' : '1px dashed rgba(117,107,94,.45)',
+                  }}
+                >
+                  {d.letter.toUpperCase()}
+                </span>
+                <span className="smallcaps" style={{ fontSize: 8 }}>
+                  {WEEKDAY_NAMES[d.weekday]}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+
+        <div className="rule mt-3" />
+        <p className="mt-2 line-clamp-2 text-[13px] leading-snug" style={{ color: mineLine ? 'var(--ink)' : 'var(--pencil)' }}>
+          {mineLine ?? statsLine}
+        </p>
+        {mineLine && <p className="truncate text-[12px] muted">{statsLine}</p>}
+
+        <button type="button" onClick={open} className="btn btn-stamp mt-3 w-full">
+          {mine ? (mine.outcome === 'survived' ? 'See the Wall' : 'Visit the Graveyard') : 'Start writing'}
+        </button>
+      </div>
     </div>
   );
 };
