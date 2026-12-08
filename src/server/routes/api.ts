@@ -17,7 +17,7 @@ import type {
   WallResponse,
 } from '../../shared/api';
 import { dayFor, isDayKey, stripOf, todayKey } from '../../shared/day';
-import { maskProfanity, pieceComment, scoreComment } from '../../shared/text';
+import { maskProfanity, pieceComment, practiceComment, scoreComment } from '../../shared/text';
 import { validReplay } from '../../shared/replay';
 import {
   getDayStats,
@@ -314,7 +314,30 @@ api.post('/comment', async (c) => {
   const message = (body.message ?? '').trim().slice(0, 500);
   let text: string;
   let topLevel: boolean;
-  if (body.kind === 'piece') {
+  const pr = body.practice;
+  if (body.kind === 'practice') {
+    if (
+      !pr ||
+      !['letter', 'silence', 'survived'].includes(pr.outcome) ||
+      typeof pr.lastWords !== 'string' ||
+      !Number.isFinite(pr.seconds) ||
+      !Number.isFinite(pr.score)
+    )
+      return c.json(fail('Nothing to share from that practice.'), 400);
+    text =
+      practiceComment(
+        day,
+        {
+          outcome: pr.outcome,
+          seconds: Math.max(0, Math.min(60, Math.round(pr.seconds))),
+          score: Math.max(0, Math.min(500, Math.round(pr.score))),
+          fatalWord: typeof pr.fatalWord === 'string' ? pr.fatalWord.slice(0, 40) : null,
+          lastWords: pr.lastWords.slice(-200),
+        },
+        mine
+      ) + (message ? `\n\n${message}` : '');
+    topLevel = true;
+  } else if (body.kind === 'piece') {
     text = pieceComment(day, mine) + (message ? `\n\n${message}` : '');
     topLevel = true;
   } else {
@@ -334,7 +357,8 @@ api.post('/comment', async (c) => {
       text,
       runAs: 'USER',
     });
-    await updateStored(d, user.userId, { commented: true });
+    // a practice comment never marks the official run as shared
+    if (body.kind !== 'practice') await updateStored(d, user.userId, { commented: true });
     await redis.del(`lwc:${d}`);
     console.log(`comment ${d} u/${user.username} ${body.kind} ${topLevel ? 'top-level' : 'reply-to-pin'}`);
     return c.json<CommentResponse>({ type: 'comment', commentId: comment.id, topLevel: parent === postId });

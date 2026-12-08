@@ -134,6 +134,9 @@ export const Writer = ({
   const fuseRef = useRef<HTMLSpanElement | null>(null);
   const dreadRef = useRef(0);
   const [lit, setLit] = useState(5);
+  // the big 3 · 2 · 1 over the page during the last seconds of silence (0 = hidden)
+  const [count, setCount] = useState(0);
+  const countRef = useRef(0);
   const litRef = useRef(5);
 
   const valueRef = useRef('');
@@ -163,6 +166,8 @@ export const Writer = ({
         if (outcome === 'survived') sheet.style.setProperty('--dread', '0');
       }
       if (outcome === 'silence') setLit(0);
+      countRef.current = 0;
+      setCount(0);
       // the senses: a match flare and a warm chord, or the whoosh while the text chars away
       if (outcome === 'survived') sfx.survive();
       else {
@@ -220,6 +225,11 @@ export const Writer = ({
       const msg = `${Math.max(1, Math.ceil(FUSE_SECONDS - idle))}s until the page burns`;
       if (hot && fuse.textContent !== msg) fuse.textContent = msg;
       sheetRef.current?.classList.toggle('idle', hot);
+    }
+    const c = idle >= WARN_AT && idle < FUSE_SECONDS ? Math.max(1, Math.ceil(FUSE_SECONDS - idle)) : 0;
+    if (c !== countRef.current) {
+      countRef.current = c;
+      setCount(c);
     }
     // the pressure layer: heartbeat 60 -> 140 bpm, a 55 Hz drone opening up, a clock tick speeding up.
     // Calling start() every frame also brings it back after an unmute or a return to the tab.
@@ -315,6 +325,10 @@ export const Writer = ({
       setLit(5);
     }
     sheetRef.current?.classList.remove('idle');
+    if (countRef.current !== 0) {
+      countRef.current = 0;
+      setCount(0);
+    }
     if (dreadRef.current !== 0) {
       dreadRef.current = 0;
       sheetRef.current?.style.setProperty('--dread', '0');
@@ -383,6 +397,11 @@ export const Writer = ({
     >
       {/* a red vignette creeps in from every edge as silence grows */}
       <div className="vignette" aria-hidden="true" />
+      {count > 0 && phase === 'running' && (
+        <div className="countdown" aria-hidden="true">
+          <span key={count}>{count}</span>
+        </div>
+      )}
 
       <div className="playhead sticky top-0">
         <div className="sliver" aria-hidden="true">

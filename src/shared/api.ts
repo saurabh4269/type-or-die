@@ -143,7 +143,14 @@ export type ReplayResponse = {
   ops: ReplayOp[];
 };
 
-export type CommentRequest = { dayKey: string; kind: 'score' | 'piece'; message: string };
+export type CommentKind = 'score' | 'piece' | 'practice';
+export type CommentRequest = {
+  dayKey: string;
+  kind: CommentKind;
+  message: string;
+  /** kind 'practice' only: the practice run being shared (the player's own words, shown in the preview first) */
+  practice?: { outcome: Outcome; seconds: number; score: number; fatalWord: string | null; lastWords: string };
+};
 export type CommentResponse = { type: 'comment'; commentId: string; topLevel: boolean };
 
 export type CollectedBook = { dayKey: string; outcome: Outcome };

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { CollectedBook, DayStats, GraveyardResponse, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
 import { api, openComment, tomorrowLine } from './lib';
 import { fmtClock, todayKey, type Day } from '../shared/day';
-import { pieceComment, scoreComment } from '../shared/text';
+import { pieceComment, practiceComment, scoreComment, type PracticeShare } from '../shared/text';
 import { tokenAt } from '../shared/words';
 import { ArrowIcon, FlameIcon, SkullIcon } from './ui';
 import { Matchbook, MatchbookRow } from './Matchbook';
@@ -358,13 +358,16 @@ export const CommentSheet = ({
   day,
   kind,
   counted,
+  practice,
   streak,
   onCancel,
   onPost,
 }: {
   day: Day;
-  kind: 'score' | 'piece';
+  kind: 'score' | 'piece' | 'practice';
   counted: MyResult;
+  /** kind 'practice': the practice run being shared */
+  practice?: PracticeShare | null;
   streak: number | null;
   onCancel: () => void;
   onPost: (message: string) => Promise<void>;
@@ -372,11 +375,16 @@ export const CommentSheet = ({
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const base = kind === 'piece' ? pieceComment(day, counted) : scoreComment(day, counted, streak);
+  const base =
+    kind === 'practice' && practice
+      ? practiceComment(day, practice, counted)
+      : kind === 'piece'
+        ? pieceComment(day, counted)
+        : scoreComment(day, counted, streak);
   const msg = message.trim();
   const text = msg ? `${base}\n\n${msg}` : base;
   const where =
-    kind === 'piece' || msg
+    kind !== 'score' || msg
       ? 'as a comment on this post'
       : 'as a reply under the pinned “Famous last words” comment';
 
@@ -391,7 +399,13 @@ export const CommentSheet = ({
       >
         <p className="smallcaps">Preview · posts as you</p>
         <h3 className="t-display mt-1 text-[34px]">
-          {kind === 'piece' ? (counted.outcome === 'survived' ? 'Post your piece' : 'Share your famous last words') : 'Comment your score'}
+          {kind === 'practice'
+            ? 'Comment your practice'
+            : kind === 'piece'
+              ? counted.outcome === 'survived'
+                ? 'Post your piece'
+                : 'Share your famous last words'
+              : 'Comment your score'}
         </h3>
         <div className="card t-type mt-3 max-h-[38vh] overflow-auto whitespace-pre-wrap px-4 py-3 text-[14px] leading-relaxed">
           {text.split('\n').map((line, i) => (

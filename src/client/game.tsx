@@ -91,9 +91,11 @@ export const App = () => {
   const [tape, setTape] = useState<{ outcome: RunEnd['outcome']; seconds: number; ops: ReplayOp[] } | null>(null);
   const [replay, setReplay] = useState<ReplaySource | null>(null);
   const [runPractice, setRunPractice] = useState(false);
+  // a practice page can be shared as its own comment (once per practice run)
+  const [practiceShared, setPracticeShared] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [commentKind, setCommentKind] = useState<'score' | 'piece' | null>(null);
+  const [commentKind, setCommentKind] = useState<'score' | 'piece' | 'practice' | null>(null);
   const [at, setAt] = useState(() => clock());
   const [vvh, setVvh] = useState<number | null>(null);
   const [vvTop, setVvTop] = useState(0);
@@ -225,6 +227,7 @@ export const App = () => {
       setRunning(false);
       setRun(view);
       setRunPractice(practice);
+      setPracticeShared(false);
       setStory(true);
       setPinFromStory(false);
       setWriting(false);
@@ -269,10 +272,22 @@ export const App = () => {
     }
   };
 
+  const practiceShare =
+    runPractice && run
+      ? { outcome: run.outcome, seconds: run.seconds, score: run.score, fatalWord: run.fatalWord, lastWords: run.lastWords.text }
+      : null;
+
   const postComment = async (message: string) => {
     if (!commentKind) return;
-    const r = await api<CommentResponse>('/api/comment', { dayKey, kind: commentKind, message });
-    setInit((prev) => (prev && prev.mine ? { ...prev, mine: { ...prev.mine, commented: true } } : prev));
+    const r = await api<CommentResponse>('/api/comment', {
+      dayKey,
+      kind: commentKind,
+      message,
+      ...(commentKind === 'practice' && practiceShare ? { practice: practiceShare } : {}),
+    });
+    if (commentKind !== 'practice')
+      setInit((prev) => (prev && prev.mine ? { ...prev, mine: { ...prev.mine, commented: true } } : prev));
+    else setPracticeShared(true);
     setCommentKind(null);
     toast(r.topLevel ? 'Posted to the comments.' : 'Replied under the pinned comment.');
   };
@@ -448,6 +463,7 @@ export const App = () => {
               isToday={init?.isToday ?? true}
               week={init?.week ?? null}
               onShare={() => setCommentKind('piece')}
+              onSharePractice={runPractice && run && !practiceShared ? () => setCommentKind('practice') : null}
               onPin={() => {
                 setPinFromStory(true);
                 setStory(false);
@@ -563,6 +579,7 @@ export const App = () => {
           day={day}
           kind={commentKind}
           counted={counted}
+          practice={practiceShare}
           streak={init?.player?.streak ?? null}
           onCancel={() => setCommentKind(null)}
           onPost={postComment}

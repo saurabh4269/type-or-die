@@ -4,7 +4,7 @@ import { fmtClock, type Day } from '../shared/day';
 import { api, openComment, tomorrowLine } from './lib';
 import { LastWords, type RunView } from './Result';
 import { ArrowIcon, BurntPile, MatchStrip, PaperScrap } from './ui';
-import { Matchbook } from './Matchbook';
+import { Matchbook, Tombstone } from './Matchbook';
 
 /**
  * The four tap-through cards right after a run: the moment, the numbers, the community, tomorrow.
@@ -19,6 +19,8 @@ export const Story = (p: {
   isToday: boolean;
   week: WeekMark[] | null;
   onShare: () => void;
+  /** practice deaths: post this practice page as a comment (null once posted) */
+  onSharePractice?: (() => void) | null;
   onPin: () => void;
   onLogin: () => void;
   onPractice: () => void;
@@ -34,12 +36,14 @@ export const Story = (p: {
 
   // the community card: other people's fatal words, or the Wall's top pieces
   const [fatal, setFatal] = useState<{ word: string; count: number }[] | null>(null);
+  const [hist, setHist] = useState<number[] | null>(null);
   const [myComment, setMyComment] = useState<string | null>(null);
   const [pieces, setPieces] = useState<Piece[] | null>(null);
   useEffect(() => {
     api<GraveyardResponse>('/api/graveyard')
       .then((r) => {
         setFatal(r.fatal);
+        setHist(r.hist);
         setMyComment(r.shared?.find((l) => l.username === p.username)?.permalink ?? null);
       })
       .catch(() => setFatal([]));
@@ -92,6 +96,26 @@ export const Story = (p: {
           ? 'First at the desk.'
           : `${ordinal(p.counted.rank)} on the page.`;
   const crowd = official && p.counted ? Math.min(p.counted.of, 24) : 0;
+
+  // card 2's chart: today's official runs by when they ended (5-second buckets, then survivors), you marked.
+  // Honest about small samples: it says how many official runs there are and compares only against them.
+  const fell = (() => {
+    if (!hist || hist.length < 13 || !p.username) return null;
+    const bars = hist.slice(0, 13);
+    const n = bars.reduce((a, b) => a + b, 0);
+    if (n === 0) return null;
+    const mine = died ? Math.min(11, Math.floor(run.seconds / 5)) : 12;
+    // runs that ended strictly before you (for a survivor: every death)
+    const before = died ? bars.slice(0, mine).reduce((a, b) => a + b, 0) : n - bars[12]!;
+    const others = p.practice ? n : n - 1;
+    const line =
+      others <= 0
+        ? 'Yours is the only official page so far today.'
+        : `You lasted longer than ${before} of ${others} ${p.practice ? 'official' : 'other'} ${others === 1 ? 'page' : 'pages'} today${
+            others >= 5 ? ` (${Math.round((100 * before) / others)}%)` : ''
+          }.`;
+    return { bars, n, mine, max: Math.max(1, ...bars), line };
+  })();
   const lastLine = run.lastWords.text.trim();
 
   const cards = [
@@ -113,8 +137,8 @@ export const Story = (p: {
       )}
       <p className="smallcaps mt-3">{died ? 'Your famous last words' : 'Your closing line'}</p>
       {p.practice && p.counted && (
-        <div className="mt-6 flex items-center gap-4">
-          <Matchbook dayKey={day.dayKey} outcome={p.counted.outcome} width={120} label={false} tilt={-3} />
+        <div className="mt-4 flex items-center gap-4">
+          <Matchbook dayKey={day.dayKey} outcome={p.counted.outcome} width={88} label={false} tilt={-3} />
           <p className="t-type text-[14px] leading-snug">
             Your official run: <b>{p.counted.score} words</b>
             <br />
@@ -166,12 +190,52 @@ export const Story = (p: {
           </div>
         ))}
       </div>
+      {fell && (
+        <div className="mt-7">
+          <p className="smallcaps">Where today’s official pages fell · N = {fell.n}</p>
+          <div className="mt-3 flex h-[92px] items-end gap-[3px]" aria-label={fell.line}>
+            {fell.bars.map((v, k) => (
+              <div key={k} className="flex flex-1 flex-col items-center justify-end" style={{ height: '100%' }}>
+                {k === fell.mine && <span className="t-type mb-1 text-[10px]" style={{ color: 'var(--stamp)' }}>You</span>}
+                <div
+                  className="w-full rounded-t-[2px]"
+                  style={{
+                    height: `${Math.max(v ? 14 : 3, (v / fell.max) * 64)}px`,
+                    background: k === fell.mine ? 'var(--stamp)' : v ? 'var(--ink)' : 'var(--hair)',
+                    outline: k === fell.mine && !v ? '2px dashed var(--stamp)' : undefined,
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="t-type mt-1 flex justify-between text-[10px] muted">
+            <span>0:00</span>
+            <span>0:30</span>
+            <span>survived</span>
+          </div>
+          <p className="t-type mt-3 text-[14px] leading-snug">{fell.line}</p>
+        </div>
+      )}
     </div>,
     // 3. the community
     died ? (
       <div key="community" className="rise">
         <p className="eyebrow">The Graveyard</p>
         <p className="t-display mt-2 text-[48px] leading-[0.92]">{fatal && fatal.length === 0 ? 'An empty shelf.' : 'Last words live here.'}</p>
+        <div className="mt-6 flex items-center gap-4">
+          <Tombstone word={run.outcome === 'letter' ? (run.fatalWord ?? L) : 'silence'} width={128} />
+          <p className="t-type text-[14px] leading-snug">
+            {p.practice ? 'Your practice page.' : 'Here lies your page.'}
+            <br />
+            <b>{run.outcome === 'letter' ? `Killed by “${run.fatalWord ?? L}”` : 'Went quiet'} at {fmtClock(run.seconds)}.</b>
+            {p.practice && (
+              <>
+                <br />
+                <span className="muted">It stays off the pile.</span>
+              </>
+            )}
+          </p>
+        </div>
         <div className="mt-6">
           {fatal === null ? null : fatal.length ? (
             <BurntPile words={fatal.slice(0, 6).map((f) => ({ word: f.word, count: f.count }))} />
@@ -228,7 +292,7 @@ export const Story = (p: {
 
       <button
         type="button"
-        className="story-body flex flex-1 flex-col justify-center pb-[8vh] pt-6 text-left"
+        className="story-body flex flex-1 flex-col justify-center pb-[3vh] pt-4 text-left"
         onClick={next}
         aria-label={i < 3 ? 'Next card' : 'Go to summary'}
       >
@@ -252,11 +316,15 @@ export const Story = (p: {
             <ArrowIcon />
           </button>
         ) : null}
-        {i === 0 && died && p.practice && p.counted && p.counted.outcome !== 'survived' && !p.counted.commented && (
-          <button type="button" className="btn w-full" onClick={p.onShare}>
+        {i === 0 && died && p.practice && p.counted && p.counted.outcome !== 'survived' && !p.counted.commented ? (
+          <button type="button" className="btn btn-ghost w-full" onClick={p.onShare}>
             Share your official last words
           </button>
-        )}
+        ) : i === 0 && died && p.practice && p.onSharePractice ? (
+          <button type="button" className="btn btn-ghost w-full" onClick={p.onSharePractice}>
+            Comment these last words
+          </button>
+        ) : null}
         <button type="button" className="t-type self-center py-2 text-[13px] muted" style={{ background: 'none', border: 0 }} onClick={next}>
           {i < 3 ? 'Tap for next →' : 'See summary →'}
         </button>

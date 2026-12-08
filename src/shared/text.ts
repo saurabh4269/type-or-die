@@ -51,3 +51,25 @@ export const pieceComment = (day: Day, r: MyResult): string => {
   const tail = r.outcome === 'letter' ? `typed the ${L} in “${r.fatalWord ?? '?'}” at ${fmtClock(r.seconds)}` : `stopped typing at ${fmtClock(r.seconds)}`;
   return `My famous last words on *${day.prompt}* (no ${L}), ${tail}:\n\n${quote(`…${lw}`)}`;
 };
+
+/** A practice run the player chose to share. Their own words, so never masked; the official result stays separate. */
+export type PracticeShare = {
+  outcome: MyResult['outcome'];
+  seconds: number;
+  score: number;
+  fatalWord: string | null;
+  lastWords: string;
+};
+
+export const practiceComment = (day: Day, p: PracticeShare, official: Pick<MyResult, 'score'> | null): string => {
+  const L = day.letter.toUpperCase();
+  const how =
+    p.outcome === 'survived'
+      ? `survived 60s with ${p.score} words`
+      : p.outcome === 'letter'
+        ? `${p.score} words, then typed the ${L} in “${p.fatalWord ?? '?'}” at ${fmtClock(p.seconds)}`
+        : `${p.score} words, then went quiet at ${fmtClock(p.seconds)}`;
+  const vs = official ? ` (official run: ${official.score} words)` : '';
+  const lw = p.lastWords.trim();
+  return `Practice page on Type or Die No. ${day.number} (no ${L}): ${how}${vs}.` + (lw ? `\n\n${quote(`…${lw}`)}` : '');
+};
