@@ -18,16 +18,16 @@ Every screenshot is from the real app on Reddit in Safari, showing real runs by 
 |---|---|---|---|
 | ![feed card](media/typeordie-desktop-splash-20261208.png) | ![typed a V](media/typeordie-desktop-death-v-20261208.png) | ![comment preview](media/typeordie-desktop-comment-consent-20261208.png) | ![graveyard](media/typeordie-desktop-graveyard-20261208.png) |
 
-| Feed card, past day (390 px) | Survived (390 px) | Pinned to the Wall (390 px) |
-|---|---|---|
-| ![feed card 390](media/typeordie-390-splash-20261208.png) | ![survived](media/typeordie-390-survived-20261208.png) | ![wall](media/typeordie-390-wall-20261208.png) |
+| Feed card, past day (390 px) | Survived (390 px) | Pinned to the Wall (390 px) | Coming back (390 px, v0.0.9) |
+|---|---|---|---|
+| ![feed card 390](media/typeordie-390-splash-20261208.png) | ![survived](media/typeordie-390-survived-20261208.png) | ![wall](media/typeordie-390-wall-20261208.png) | ![returning](media/typeordie-390-splash-returning-20261208.png) |
 
 Earlier shots from the development subreddit are kept in `media/` and `media/raw/`.
 
 ## Verified on Reddit (Dec 8, 2026, Safari, version 0.0.9)
 All runs are real and typed at human speed. One account has played, so every board shows a sample of one, and the game labels it that way ("You're the first writer today", "N = 1").
 - **r/TypeOrDieGame, desktop, No. 8 (no V):** typed "leaving" at 0:13 after 27 words. The run is counted and shows the TYPED A V card. **Share famous last words** showed the exact comment text, posted nothing until Post was tapped, then posted it as the player. The Graveyard shows "leav", killed 1.
-- **r/TypeOrDieGame, 390×844, No. 7 (no Q):** survived 60 s with 93 words, then **Pin it to the Wall**. The Wall shows the piece with byline and count. Past-page copy reads "This page's twist" and "first writer on this page".
+- **r/TypeOrDieGame, 390×844, No. 7 (no Q):** survived 60 s with 93 words, then **Pin it to the Wall**. The Wall shows the piece with byline and count. Past-page copy reads "first writer on this page"; after the 0.0.8 fix the card reads "This page's twist" and, for a returning player, "You: 93 words, survived · 1 wrote · 100% survived" (checked on 0.0.9).
 - **Anti-cheat:** an automated run that typed about 40 characters per second was rejected by the server ("Too fast to be typed"). The client now says "Not counted" for that case and offers no retry.
 - **Daily post:** installing creates today's post with the app's pinned comment and stickies it. The upgrade trigger created yesterday's archive page once.
 - **r/type_or_die_dev (playtest):** desktop run stopped at 0:42 with 73 words, a past-day run with 99 words, and a 390 px practice run that survived.
