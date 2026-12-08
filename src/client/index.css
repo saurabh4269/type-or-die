@@ -250,6 +250,7 @@ button:disabled {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 20;
   pointer-events: none;
   border-radius: inherit;
   opacity: min(1, calc(var(--burn) * 1.6));
