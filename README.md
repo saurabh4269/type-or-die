@@ -55,16 +55,17 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
 
 ## Every feature
 - **Feed card** (inline, 512 px, no scrolling and no gestures): a coal masthead, a matchbook illustration, today's banned letter in giant type (88 px), the prompt, the one-line rule ("Write for 60 seconds. Type V or pause for 5 seconds and your page burns."), real stats ("12 wrote · 41% survived · deadliest word: 'every'"), and one **Start typing** button. After you play it shows your own result.
-- **Writing screen**: a nearly empty page with the HUD pinned in the top rows, so the phone keyboard never covers it: a huge seconds timer, the unique-word count, a red **NO V** block, a thin 60-second bar, five match heads, and the prompt. Recognised words ink in; unknown words stay grey with a dotted underline. **Idle dread:** the moment you hesitate, your text starts to blur, fade and turn red, one match burns out per second of silence, and at 2 s the fuse reads "3s before the page burns". Typing again snaps it back. Android haptics pulse in the last 1.5 s.
+- **Writing screen**: calm and almost empty. Your words are the hero (22–24 px on paper). A 3 px timer sliver runs along the top edge, with one quiet row under it ("NO V · 37s") and the prompt in italics. A tiny "9 unique words" sits at the bottom, and all of it stays above the phone keyboard. **Idle dread:** the moment you pause for 2 seconds, five match heads slide in ("3s until the page burns") and burn out one per second. Your text fades toward faint grey while a red vignette closes in from every edge. The next keystroke snaps it all back in about 80 ms. With reduced motion you get the sharp countdown text instead of the fade and vignette. Android haptics pulse in the last 1.5 s.
 - **Three endings**:
-  - *Typed the letter*: the page freezes, the fatal letter is underlined in red inside its word, and the card shows your famous last words in big type ("…Just mo**v**"), then "Typed V at 0:23." and "The fatal word didn't count."
-  - *Went quiet*: the text blurs to nothing, all five matches are spent, and the card reads "Went quiet at 0:42."
+  - Every death first floods the whole view red with one huge line ("You typed a V." with the fatal fragment "…mov", or "You went quiet.") for about 0.6 s, then the result card slides up.
+  - *Typed the letter*: the fatal letter is underlined in red inside its word, and the card shows your famous last words in big type ("…Just mo**v**"), then "Typed V at 0:23." and "The fatal word didn't count."
+  - *Went quiet*: the card reads "Went quiet at 0:42."
   - *Survived*: "Survived." and "60 seconds without V.", with your full piece in a card.
 - **Result card** (one screen): score, rank and percentile among today's first runs, day streak and best, today's survival rate and deadliest word, and **one** primary action:
   - **Pin it to the Wall** for survivors (a preview sheet shows exactly what goes public before you confirm);
   - **Share famous last words** for the fallen.
 
-  Secondary actions: Comment my score, Post my piece, Practice run.
+  Below it, **Today's writers** links to the Wall (top pinned line) and the Graveyard (deadliest word). Secondary actions: Comment my score, Post my piece, Practice run.
 - **The Wall**: today's survivors' pieces with username, word count and a skull for hardcore. Hearts (one per person, not on your own piece), sort by Most loved / Newest, Report, and a moderator-only Remove/Approve. Pieces with 3+ reports hide until a moderator decides. A light profanity mask applies on display.
 - **The Graveyard**: the words that killed people today, as tombstones, a histogram of death times in 5-second buckets plus survivors, and a breakdown of letter deaths vs stopping.
 - **Yesterday ribbon**: yesterday's letter, prompt and stats, plus **Wordsmith of the day** (yesterday's most-hearted Wall piece).

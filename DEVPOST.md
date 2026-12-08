@@ -7,7 +7,7 @@ There's a well-known kind of writing app that deletes everything if you stop typ
 
 ## What it does
 - Each day the app posts a new page with a prompt ("Convince a pigeon to move out of your way") and a banned letter set in giant type on the feed card.
-- You write for 60 seconds. Hesitate and your words start to blur, fade and redden while five match heads burn out, one per second; at 5 seconds the page is gone. Type the banned letter, anywhere and in any case, and the page freezes with that letter underlined in red: your famous last words.
+- You write for 60 seconds. Hesitate for 2 seconds and five match heads appear and burn out one per second, while your words fade to grey and a red vignette closes in from the edges; at 5 seconds the screen floods red: "You went quiet." Type the banned letter, anywhere and in any case, and the page freezes with that letter underlined in red: your famous last words.
 - Your score is the number of **different real words** you wrote, checked against a public-domain dictionary of 173k words, so mashing keys scores nothing. The server re-scores every run.
 - One result card shows your score, your percentile among today's writers, your streak, and the community reveal: today's survival rate and the **deadliest word**.
 - **The Wall**: survivors pin their 60-second pieces, Reddit hearts them, and yesterday's most-loved piece becomes **Wordsmith of the day**.
