@@ -83,16 +83,25 @@ const PieceCard = ({
   return (
     <article className="card relative px-4 pb-3 pt-4" style={piece.hidden ? { opacity: 0.6, outline: '2px dashed var(--stamp)' } : undefined}>
       <p className="t-serif whitespace-pre-wrap text-[16px] leading-relaxed">{piece.text.trim()}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
-        <span className="t-type font-bold">u/{piece.username}</span>
-        {piece.hardcore && (
-          <span style={{ color: 'var(--stamp)' }} title="Hardcore: no backspace, blurred words">
-            <SkullIcon size={15} />
+      <div className="mt-3 flex items-end gap-2 text-[13px]">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <span className="t-type truncate font-bold">u/{piece.username}</span>
+            {piece.hardcore && (
+              <span style={{ color: 'var(--stamp)' }} title="Hardcore: no backspace, blurred words">
+                <SkullIcon size={15} />
+              </span>
+            )}
+            {piece.mine && (
+              <span className="smallcaps" style={{ color: 'var(--stamp)' }}>
+                yours
+              </span>
+            )}
+          </div>
+          <span className="muted">
+            {piece.score} words · {ago(piece.ts, at)}
           </span>
-        )}
-        <span className="muted whitespace-nowrap">· {piece.score} words · {ago(piece.ts, at)}</span>
-        {piece.mine && <span className="smallcaps" style={{ color: 'var(--stamp)' }}>yours</span>}
-        <span className="flex-1" />
+        </div>
         <button
           type="button"
           onClick={heart}
@@ -259,7 +268,7 @@ export const Graveyard = ({ letter }: { letter: string }) => {
           <div className="card px-5 py-4">
             <p className="smallcaps">Deadliest words</p>
             {data.fatal.length === 0 ? (
-              <p className="muted mt-2 text-[14px]">Nobody has typed the {letter.toUpperCase()} yet. Everyone who died went quiet.</p>
+              <p className="muted mt-2 text-[14px]">Nobody has typed the {letter.toUpperCase()} yet. Everyone who died stopped typing.</p>
             ) : (
               <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {data.fatal.map((f, i) => (
@@ -308,7 +317,7 @@ export const Graveyard = ({ letter }: { letter: string }) => {
               ))}
             </div>
             <p className="mt-3 text-[14px]">
-              {deaths} died: <b>{data.stats.letterDeaths}</b> typed the {letter.toUpperCase()}, <b>{data.stats.silenceDeaths}</b> went quiet.{' '}
+              {deaths} died: <b>{data.stats.letterDeaths}</b> typed the {letter.toUpperCase()}, <b>{data.stats.silenceDeaths}</b> stopped typing.{' '}
               <b style={{ color: 'var(--good)' }}>{data.stats.survived}</b> survived.
             </p>
           </div>
