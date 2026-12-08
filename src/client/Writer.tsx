@@ -92,7 +92,7 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
   const [text, setText] = useState('');
   const [fatal, setFatal] = useState<number | null>(null);
   const [fogBefore, setFogBefore] = useState(0);
-  const [focused, setFocused] = useState(false);
+  const [, setFocused] = useState(false);
   const [score, setScore] = useState(0);
   const [bump, setBump] = useState(0);
 
@@ -367,7 +367,7 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
             </WordStamp>
           ) : (
             <span ref={fuseRef} className="fuse-text" aria-live="polite">
-              {phase === 'ready' ? (focused ? 'Clock starts on your first key' : '5 matches = 5 seconds') : 'Keep typing'}
+              {phase === 'ready' ? '5s of silence = burn' : 'Keep typing'}
             </span>
           )}
         </div>
@@ -375,7 +375,7 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
       </div>
 
       <div className="px-4 pb-6 pt-3 sm:px-6">
-        <p className="t-serif text-[21px] leading-[1.18]" style={{ color: 'var(--stamp)', textWrap: 'balance' }}>
+        <p className="t-serif text-[24px] font-bold leading-[1.15]" style={{ color: 'var(--stamp)', textWrap: 'balance' }}>
           {prompt}
         </p>
         <div className="chrome">{top}</div>

@@ -105,7 +105,6 @@ const WeekStrip = ({ day }: { day: Day }) => {
 export const App = () => {
   const dayKey = postDay();
   const day = dayFor(dayKey);
-  const L = day.letter.toUpperCase();
 
   const [init, setInit] = useState<InitResponse | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
@@ -331,8 +330,7 @@ export const App = () => {
     <div className="flex flex-col gap-4">
       <div className="rule-soft" />
       <p className="text-[15px] leading-snug">
-        Write for 60 seconds. Type {L} or pause for 5 seconds and your page burns. Every different real word scores;
-        mashing keys scores nothing. Your first run on this page counts for the board.
+        Every new real word scores. Mashing keys scores nothing. Your first run on this page counts.
       </p>
       <label className="flex cursor-pointer items-start gap-3 text-[14px]">
         <input

@@ -87,7 +87,7 @@ export const Splash = () => {
         alt=""
         aria-hidden="true"
         className="art min-h-0 flex-[1_1_150px]"
-        style={{ maxHeight: 170, objectPosition: '50% 58%' }}
+        style={{ maxHeight: 230, objectPosition: '50% 38%' }}
       />
 
       <div className="flex flex-none flex-col px-4 pb-3 pt-3 sm:px-5">
