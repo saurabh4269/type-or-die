@@ -369,7 +369,7 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
             style={{ opacity: 0, transition: 'opacity 200ms' }}
             aria-live="polite"
           >
-            {focused ? 'keep going… the page is catching' : 'tap the page to keep writing!'}
+            {focused ? 'keep typing! the page is catching fire' : 'tap the page to keep typing!'}
           </div>
         </div>
         {phase !== 'ready' && <BannedStamp letter={letter} size={44} rot={-10} />}
@@ -383,10 +383,10 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
           {!over && (
             <textarea
               ref={taRef}
-              aria-label={`Write here without the letter ${letter.toUpperCase()}`}
+              aria-label={`Keep typing here, without the letter ${letter.toUpperCase()}`}
               placeholder={
                 dict
-                  ? `Start typing. The clock starts on your first key.`
+                  ? `Tap here and start typing. The clock starts on your first key.`
                   : 'Sharpening pencils…'
               }
               readOnly={!dict}
@@ -411,15 +411,15 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
 
         {phase === 'letter' && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <WordStamp size={40} rot={-12}>
-              Tongue-tied
+            <WordStamp size={36} rot={-12}>
+              Typed a {letter.toUpperCase()}
             </WordStamp>
           </div>
         )}
         {phase === 'silence' && (
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <WordStamp size={40} rot={-6} tone="ink">
-              Went quiet
+            <WordStamp size={36} rot={-6} tone="ink">
+              You stopped
             </WordStamp>
           </div>
         )}

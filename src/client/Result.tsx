@@ -71,7 +71,7 @@ export const VerdictCard = ({ day, run, username }: { day: Day; run: RunView; us
           </WordStamp>
         </div>
         <p className="smallcaps">No. {day.number} · {day.prompt}</p>
-        <h2 className="t-serif mt-1 text-[22px] italic leading-tight">60 seconds without a single {L}</h2>
+        <h2 className="t-serif mt-1 text-[22px] italic leading-tight">60 seconds, never stopped, not a single {L}</h2>
         <div className="rule my-3" />
         <p className="typeset dropcap">{run.text.trim()}</p>
         <p className="t-serif mt-3 text-right text-[15px] italic muted">
@@ -97,7 +97,7 @@ export const VerdictCard = ({ day, run, username }: { day: Day; run: RunView; us
     >
       <div className="absolute right-3 top-3">
         <WordStamp tone={died ? 'stamp' : 'ink'} size={17} rot={7}>
-          {died ? 'Tongue-tied' : 'Went quiet'}
+          {died ? `Typed a ${L}` : 'You stopped'}
         </WordStamp>
       </div>
       <p className="smallcaps">Famous last words</p>
@@ -108,11 +108,11 @@ export const VerdictCard = ({ day, run, username }: { day: Day; run: RunView; us
       <p className="t-serif text-[17px] italic">
         {died ? (
           <>
-            Died on “{run.fatalWord}” at {fmtClock(run.seconds)}, {run.score} {run.score === 1 ? 'word' : 'words'} in.
+            Typed the {L} in “{run.fatalWord}” at {fmtClock(run.seconds)}, {run.score} {run.score === 1 ? 'word' : 'words'} in.
           </>
         ) : (
           <>
-            Went quiet at {fmtClock(run.seconds)} after {run.score} {run.score === 1 ? 'word' : 'words'}.
+            Stopped typing at {fmtClock(run.seconds)}, {run.score} {run.score === 1 ? 'word' : 'words'} in. The page burned.
           </>
         )}
       </p>
@@ -151,7 +151,7 @@ export const Result = (p: ResultProps) => {
     rankLine = counted ? (
       <>
         Practice doesn’t count. Your page today: <b>{counted.score} words</b>,{' '}
-        {counted.outcome === 'survived' ? 'survived' : counted.outcome === 'letter' ? `died on “${counted.fatalWord}”` : 'went quiet'}.
+        {counted.outcome === 'survived' ? 'survived' : counted.outcome === 'letter' ? `typed the ${L} in “${counted.fatalWord}”` : 'stopped typing'}.
       </>
     ) : (
       <>Practice run. It doesn’t touch the board.</>

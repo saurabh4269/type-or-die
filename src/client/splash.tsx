@@ -56,29 +56,38 @@ export const Splash = () => {
         className="paper flex h-full max-h-[488px] w-full max-w-[560px] flex-col px-5 py-4"
         style={{ transform: 'rotate(-0.6deg)' }}
       >
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <p className="smallcaps">
             No. {day.number} · {prettyDay(dayKey)}
           </p>
           <p className="smallcaps" style={{ color: day.weekday === 0 ? 'var(--stamp)' : undefined }}>
-            {DIFFICULTY[day.weekday]}
+            {DIFFICULTY[day.weekday]} twist
           </p>
         </div>
 
-        <div className="flex min-h-0 flex-1 items-center gap-4 py-2">
-          <BannedStamp letter={day.letter} size={104} slam rot={-9} style={{ flex: 'none' }} />
+        <div className="flex min-h-0 flex-1 flex-col justify-center py-1">
+          <h1 className="t-serif text-[clamp(34px,10vw,46px)] font-semibold italic leading-[0.95] tracking-tight">
+            Type or Die
+          </h1>
+          <p className="mt-2 text-[15px] leading-snug">
+            Keep typing for 60 seconds. <b>Stop for 5 and your page burns.</b>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-4 rounded px-3 py-2" style={{ background: 'rgba(233,223,202,.6)' }}>
+          <BannedStamp letter={day.letter} size={84} slam rot={-9} style={{ flex: 'none' }} />
           <div className="min-w-0">
-            <h1 className="t-serif text-[clamp(24px,7.4vw,32px)] font-semibold italic leading-none tracking-tight">Tongue-Tied</h1>
-            <p className="mt-2 text-[15px] leading-snug">
-              Write for 60 seconds. Don’t stop. Never type the letter{' '}
-              <b style={{ color: 'var(--stamp)' }}>{L}</b>.
+            <p className="smallcaps" style={{ color: 'var(--stamp)' }}>
+              Today’s twist
+            </p>
+            <p className="text-[15px] font-bold leading-tight">
+              No letter {L}. Type one and you’re out.
+            </p>
+            <p className="t-type mt-1 text-[14px] leading-snug" style={{ textWrap: 'balance' }}>
+              Prompt: “{day.prompt}”
             </p>
           </div>
         </div>
-
-        <p className="t-type text-[17px] leading-snug" style={{ textWrap: 'balance' }}>
-          “{day.prompt}”
-        </p>
 
         <div className="mt-3 flex justify-between gap-1" aria-hidden="true">
           {week.map((d) => {
@@ -111,7 +120,7 @@ export const Splash = () => {
         {mineLine && <p className="truncate text-[12px] muted">{statsLine}</p>}
 
         <button type="button" onClick={open} className="btn btn-stamp mt-3 w-full">
-          {mine ? (mine.outcome === 'survived' ? 'See the Wall' : 'Visit the Graveyard') : 'Start writing'}
+          {mine ? (mine.outcome === 'survived' ? 'See the Wall' : 'Visit the Graveyard') : 'Start typing'}
         </button>
       </div>
     </div>

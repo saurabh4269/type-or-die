@@ -1,6 +1,9 @@
-# Tongue-Tied: design
+# Type or Die: design
 
-> Write for 60 seconds. Don't stop. Don't type today's letter.
+> **Keep typing for 60 seconds. Stop for 5 and your page burns.** Today's twist: one banned letter.
+
+Player-facing name: **Type or Die** (app `type-or-die`). "Tongue-Tied" is the internal code name (folder `games/tongue-tied`).
+The core is *Don't Stop* (inspired by the 5-second rule of "most dangerous" writing apps). Every screen leads with it. The banned letter is the daily twist that makes each day different and makes the writing fun to read.
 
 This file describes what the player sees, moment by moment. The spec (`../../specs/tongue-tied.md`) is the minimum; this is the version we are building.
 

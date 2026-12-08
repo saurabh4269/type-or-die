@@ -4,13 +4,13 @@ import { dayFor, prettyDay, todayKey } from '../../shared/day';
 const PIN_TEXT = (letter: string) =>
   `**Famous last words & masterpieces go here.** 👇\n\n` +
   `Reply to this comment with your score from the game, or post your piece as its own comment. ` +
-  `Today's banned letter is **${letter.toUpperCase()}**. Be kind to the fallen.`;
+  `Today's twist: no letter **${letter.toUpperCase()}**. Be kind to the fallen.`;
 
 /** Creates the post for a day (today by default), with one pinned prompt comment. */
 export const createPost = async (dayKey: string = todayKey()) => {
   const day = dayFor(dayKey);
   const post = await reddit.submitCustomPost({
-    title: `Tongue-Tied No. ${day.number} (${prettyDay(dayKey)}): 60 seconds, no letter ${day.letter.toUpperCase()}. “${day.prompt}”`,
+    title: `Type or Die No. ${day.number} (${prettyDay(dayKey)}): keep typing for 60 seconds. Today's twist: no letter ${day.letter.toUpperCase()}. “${day.prompt}”`,
     entry: 'default',
     postData: { dayKey },
   });

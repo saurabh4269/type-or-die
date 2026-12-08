@@ -28,7 +28,7 @@ export const DIFFICULTY: Record<number, string> = {
   4: 'tricky',
   5: 'hard',
   6: 'brutal',
-  0: 'the E day',
+  0: 'E-day',
 };
 
 /** Hand-written prompts: everyday, funny, safe. Used in order, then a seeded shuffle. */

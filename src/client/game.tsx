@@ -278,7 +278,7 @@ export const App = () => {
     <div>
       <div className="flex items-center justify-between gap-3">
         <p className="smallcaps">
-          No. {day.number} · {prettyDay(dayKey)} · {DIFFICULTY[day.weekday]}
+          Daily No. {day.number} · {prettyDay(dayKey)} · twist: {DIFFICULTY[day.weekday]}
         </p>
         <button
           type="button"
@@ -294,12 +294,19 @@ export const App = () => {
           <SpeakerIcon on={sound} />
         </button>
       </div>
-      <div className="mt-1 flex items-start gap-4">
-        <div className="min-w-0 flex-1">
-          <h1 className="t-serif text-[34px] font-semibold italic leading-none tracking-tight">Tongue-Tied</h1>
-          <p className="t-type mt-3 text-[18px] leading-snug">“{day.prompt}”</p>
+      <h1 className="t-serif mt-1 text-[40px] font-semibold italic leading-none tracking-tight">Type or Die</h1>
+      <p className="mt-2 text-[16px] leading-snug">
+        Keep typing for 60 seconds. <b>Stop for 5 and your page burns.</b>
+      </p>
+      <div className="mt-4 flex items-center gap-4 rounded px-3 py-3" style={{ background: 'rgba(233,223,202,.65)' }}>
+        <BannedStamp letter={day.letter} size={80} slam rot={-9} style={{ flex: 'none' }} />
+        <div className="min-w-0">
+          <p className="smallcaps" style={{ color: 'var(--stamp)' }}>
+            Today’s twist
+          </p>
+          <p className="text-[16px] font-bold leading-tight">No letter {L}. Type one and you’re out.</p>
+          <p className="t-type mt-2 text-[16px] leading-snug">Prompt: “{day.prompt}”</p>
         </div>
-        <BannedStamp letter={day.letter} size={92} slam rot={-9} />
       </div>
       {init && !init.isToday && (
         <p className="mt-3 rounded px-3 py-2 text-[13px]" style={{ background: 'var(--paper-2)' }}>
@@ -320,8 +327,7 @@ export const App = () => {
   const below = (
     <div className="flex flex-col gap-4">
       <p className="text-[15px] leading-snug">
-        Stop for <b>5 seconds</b> and the page burns. Type a{' '}
-        <b style={{ color: 'var(--stamp)' }}>{L}</b> and you’re done. Every real word scores.
+        Every real word scores. Mashing keys scores nothing. Your first run today counts for the board.
       </p>
       <label className="flex cursor-pointer items-start gap-3 text-[14px]">
         <input
