@@ -140,6 +140,7 @@ export const Replay = ({ src, letter, onClose }: { src: ReplaySource; letter: st
   }, [onClose]);
 
   const shown = maskProfanity(text);
+  const who = src.kind === 'local' || (src.kind === 'fetch' && src.id === 'me') ? 'You' : `u/${tape?.username ?? src.username}`;
   const over = phase === 'end' && tape;
   const fatal = over && tape.outcome === 'letter' ? findBanned(text, letter) : -1;
   const page =
@@ -220,7 +221,7 @@ export const Replay = ({ src, letter, onClose }: { src: ReplaySource; letter: st
         <div className="flood flood-slow" role="status" >
           <div>
             <p className="t-display text-[clamp(48px,14vw,104px)] leading-[0.9]">
-              {tape.outcome === 'letter' ? `u/${tape.username} typed a ${L}.` : `u/${tape.username} went quiet.`}
+              {tape.outcome === 'letter' ? `${who} typed a ${L}.` : `${who} went quiet.`}
             </p>
             <div className="mt-6 flex justify-center gap-3" onClick={(e) => e.stopPropagation()}>
               <button type="button" className="btn" onClick={again}>
@@ -236,7 +237,7 @@ export const Replay = ({ src, letter, onClose }: { src: ReplaySource; letter: st
       {over && tape.outcome === 'survived' && (
         <div className="flood flood-ink" role="status" style={{ animationDelay: '150ms' }} >
           <div>
-            <p className="t-display text-[clamp(48px,14vw,104px)] leading-[0.9]">u/{tape.username} survived.</p>
+            <p className="t-display text-[clamp(48px,14vw,104px)] leading-[0.9]">{who} survived.</p>
             <div className="mt-6 flex justify-center gap-3" onClick={(e) => e.stopPropagation()}>
               <button type="button" className="btn" onClick={again}>
                 ▶ Replay again
