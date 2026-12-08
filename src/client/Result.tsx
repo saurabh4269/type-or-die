@@ -208,7 +208,7 @@ export const Result = (p: ResultProps) => {
             </p>
           </div>
           {player && player.streak > 0 && !p.practice && (
-            <div className="text-right" style={{ color: 'var(--ember)' }}>
+            <div className="text-right" style={{ color: 'var(--ember-text)' }}>
               <div className="flex items-center justify-end gap-1">
                 <FlameIcon size={22} />
                 <span className="t-type text-[28px] font-bold leading-none">{player.streak}</span>

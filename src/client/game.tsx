@@ -338,7 +338,7 @@ export const App = () => {
             runHardcore.current = e.target.checked;
             storage.set('tt:hardcore', e.target.checked ? '1' : '0');
           }}
-          className="mt-1 h-4 w-4 accent-[#c2321f]"
+          className="mt-1 h-4 w-4 accent-[#b32c1a]"
         />
         <span>
           <b>Hardcore</b> <span className="muted">· no backspace, and your words blur after 2 seconds. Earns a skull on the Wall.</span>

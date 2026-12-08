@@ -20,9 +20,9 @@ A writing class where the teacher is a little bit evil. The game should feel lik
 |---|---|---|
 | paper | `#f4ecdc` | sheet |
 | paper-2 | `#e9dfca` | cards on paper, rules |
-| ink | `#1f1a16` | valid words, body text (15.8:1 on paper) |
-| pencil | `#7d7366` | unknown words, secondary text (4.6:1 on paper, AA) |
-| stamp | `#c2321f` | the banned letter, death, primary button (5.3:1 on paper) |
+| ink | `#1f1a16` | valid words, body text (14.7:1 on paper) |
+| pencil | `#6b6155` | unknown words, secondary text (5.2:1 on paper, AA) |
+| stamp | `#b32c1a` | the banned letter, death, primary button (5.4:1 on paper) |
 | char | `#3b2416` | burn edges |
 | ember | `#e9782f` | burn glow, streak |
 | desk | `#231b15` | background |

@@ -11,11 +11,12 @@
   --paper-2: #e9dfca;
   --paper-3: #ddd0b5;
   --ink: #1f1a16;
-  --pencil: #756b5e;
-  --stamp: #c2321f;
-  --stamp-dark: #9c2414;
+  --pencil: #6b6155;
+  --stamp: #b32c1a;
+  --stamp-dark: #861f10;
   --char: #3b2416;
   --ember: #e9782f;
+  --ember-text: #9e4a18;
   --desk: #231b15;
   --desk-2: #2e241c;
   --good: #2f5d3a;
@@ -210,7 +211,7 @@ button:disabled {
     0 6px 14px -6px rgba(0, 0, 0, 0.5);
 }
 .btn-stamp:hover:not(:disabled) {
-  background: #cf3a26;
+  background: #c2321f;
 }
 .btn-stamp:active:not(:disabled) {
   box-shadow: 0 1px 0 var(--stamp-dark);
@@ -325,8 +326,8 @@ button:disabled {
   outline: none;
 }
 .writer textarea::placeholder {
-  color: rgba(117, 107, 94, 0.85);
-  -webkit-text-fill-color: rgba(117, 107, 94, 0.85);
+  color: #6b6155;
+  -webkit-text-fill-color: #6b6155;
   font-style: italic;
 }
 .writer textarea::selection {

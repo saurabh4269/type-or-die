@@ -1,0 +1,95 @@
+# Type or Die
+
+**Keep typing for 60 seconds. Stop for 5 and your page burns.**
+**Today's twist: one banned letter.** Type it and you're out.
+
+A daily writing-survival game that lives inside a Reddit post, built on Reddit's Developer Platform (Devvit Web) for the *Reddit's Game of the Day* hackathon. App name: `type-or-die`. Code name and folder: `tongue-tied`.
+
+- App listing: https://developers.reddit.com/apps/type-or-die
+- Demo subreddit: r/type_or_die_dev
+- Demo post (today's page): https://www.reddit.com/r/type_or_die_dev/comments/1yfmxhg/
+- Yesterday's page (archive demo): https://www.reddit.com/r/type_or_die_dev/comments/1yfn080/
+
+## How to play
+1. Open today's **Type or Die No. N** post. The feed card shows the rule, today's banned letter in a red stamp, the prompt (e.g. *"Convince a pigeon to move out of your way."*), this week's letters, and real stats from today's writers.
+2. Tap **Start typing**, tap the page, and type. The clock starts on your first key.
+3. **Don't stop.** After 2 seconds of silence the page's edges start to char. At 5 seconds it burns and you're out.
+4. **Don't type today's letter**, anywhere, in any case. Accented letters count too (é counts as e). One slip and the letter balloons, a stamp slams, and your words crumble.
+5. Survive 60 seconds. Your score is the number of **different real words** you wrote, checked against a 173k-word dictionary. Mashing keys scores nothing, and repeating a word scores once.
+6. **Your first run each day counts** for the daily board. Later runs are practice.
+
+Difficulty follows letter frequency through the week: **Monday** bans a rare letter (Q, Z, J, X), and so on up the curve to **Sunday, which is always E**.
+
+## Every feature
+- **Feed card** (inline, 512 px, no scrolling and no gestures): the Don't Stop rule, today's twist stamp, the prompt, the week's letter curve, real stats ("12 wrote · 41% survived · deadliest word: 'every'"). After you play it shows your own result.
+- **Writing screen**: typewriter paper. Recognised words ink in; unknown words stay pencil-grey with a dotted underline. A live unique-word counter, a 60-second clock ring, and the fuse (charring edges, a heartbeat pulse, a "keep typing!" whisper, Android haptics). Everything else hides while you write.
+- **Three endings**:
+  - *Typed the letter*: the fatal letter balloons, a TYPED A V stamp slams, and the text crumbles letter by letter.
+  - *Stopped*: the page burns to ash and gets a YOU STOPPED stamp.
+  - *Survived*: a bell, then your draft is typeset as a clean card ("60 seconds, never stopped, not a single V").
+- **Result card** (one screen): score, rank and percentile among today's first runs, day streak and best, today's survival rate and deadliest word, and **one** primary action:
+  - **Pin it to the Wall** for survivors;
+  - **Share famous last words** for the fallen.
+
+  Secondary actions: Comment my score, Post my piece, Practice run.
+- **The Wall**: today's survivors' pieces with username, word count and a skull for hardcore. Hearts (one per person, not on your own piece), sort by Most loved / Newest, Report, and a moderator-only Remove/Approve. Pieces with 3+ reports hide until a moderator decides. A light profanity mask applies on display.
+- **The Graveyard**: the words that killed people today, as tombstones, a histogram of death times in 5-second buckets plus survivors, and a breakdown of letter deaths vs stopping.
+- **Yesterday ribbon**: yesterday's letter, prompt and stats, plus **Wordsmith of the day** (yesterday's most-hearted Wall piece).
+- **Hardcore mode** (opt-in): no backspace, and words blur 2 seconds after you type them. Earns a skull on the Wall.
+- **Comments, the allowed way**: the app posts one pinned prompt comment per daily post. *Comment my score* replies to it as the player, after a preview. If the player adds their own line, or shares their piece or last words, it goes top-level as the player. Nothing is ever posted automatically or required.
+- **Sound** (off by default): typewriter clacks, a thock per new word, a bell, a stamp thump, fire crackle. All synthesised with WebAudio, with no audio files.
+- **Accessibility**: WCAG AA contrast on the paper (ink 14.7:1, pencil-grey 5.2:1, stamp red 5.4:1, white on the red button 5.9:1), `prefers-reduced-motion` respected, labelled controls, keyboard-friendly.
+- **Logged-out players** can play a full run. Saving prompts Reddit login (`showLoginPrompt`).
+- **Old posts** keep their own day and letter and say "Today's letter is waiting" with a link.
+
+## Devvit features used
+| Feature | Where |
+|---|---|
+| Interactive post: inline `splash` entry + expanded `game` entry (`requestExpandedMode`) | `devvit.json`, `src/client/splash.tsx`, `src/client/game.tsx` |
+| Scheduler cron posts each day's page at 00:01 UTC, idempotent via `post:{day}` | `src/server/routes/scheduler.ts`, `src/server/core/post.ts` |
+| `postData.dayKey` so every post keeps its own letter, prompt and boards | `post.ts`, `routes/api.ts` |
+| Redis: per-day leaderboard zset, fatal-word zset (`zIncrBy`), histogram hash, Wall hash + hearts zset, reports, per-user streaks by `userId` | `src/server/core/game.ts` |
+| Server-side verification: re-scores with the same dictionary, checks the banned letter, plausibility (chars per second) and a server-side start time | `verifyRun` in `game.ts` |
+| `reddit.submitComment` as APP + `distinguish(true)` for the pinned prompt; `runAs: 'USER'` (`SUBMIT_COMMENT`) for player comments | `post.ts`, `/api/comment` |
+| `reddit.getModerators` for mod-only Wall moderation | `routes/api.ts` |
+| Mod menu items: "Post today's Type or Die", "Post yesterday's Type or Die" | `routes/menu.ts` |
+| Triggers: `onAppInstall` posts the first page; `onAppUpgrade` makes sure today's exists | `routes/triggers.ts` |
+| Client effects: `showToast`, `showLoginPrompt`, `navigateToPost` | `src/client/*` |
+
+## Architecture
+```
+src/shared/   day.ts (letters, prompts, weekly curve) · words.ts (dictionary, tokenizer, scoring) · text.ts (comment text, mask) · api.ts (types)
+              words.txt (packed dictionary, generated by tools/pack-dict.mjs)
+src/server/   routes/api.ts (init, start, finish, wall, graveyard, comment) · core/game.ts (Redis model, verification) · core/post.ts
+src/client/   splash.tsx (feed card) · game.tsx (app shell) · Writer.tsx (input engine) · Result.tsx · Community.tsx (Wall, Graveyard, Yesterday) · sound.ts
+tools/        pack-dict.mjs · mock-api.mjs (local harness on :5182)
+tests/        words.test.ts (node --test)
+```
+Input engine: a transparent `<textarea>` sits over a mirror `<div>` that renders coloured words, so native mobile input (IME, swipe, dictation) keeps working. Rules are checked on `input` events by diffing values, never `keydown`. Paste and drop are blocked, and bulk insertions are rejected. The layout follows `visualViewport` so the keyboard never covers the page. See `DESIGN.md` for the full reasoning.
+
+## Dictionary and license
+- **ENABLE** (Enhanced North American Benchmark LExicon), 172,819 words, **public domain**. Source copy: `data/enable1.txt` (from norvig.com/ngrams/enable1.txt).
+- Plus `data/supplement.txt`, about 300 everyday words ENABLE lacks (*a*, *I*, contractions, *email*, *wifi*, weekdays...), written by us and released under the same license as this repo.
+- Packed with prefix compression to 561 KB (230 KB gzipped). The game view loads it lazily; the feed card never does. The server bundles the same file to re-score.
+- Fonts (self-hosted via @fontsource): Courier Prime (OFL), Fraunces (OFL), Special Elite (Apache 2.0).
+
+## Run it
+```bash
+npm install
+npm run dev                 # devvit playtest in r/type_or_die_dev
+npm run build && node --no-warnings tools/mock-api.mjs 5182   # local UI harness at http://localhost:5182/ (splash at /splash.html)
+npm run test:unit && npm run test:types && npm run lint
+npm run deploy              # upload a version
+```
+
+## What is real
+Everything players see is real: every count, percentile, deadliest word, histogram bar, Wall piece and heart comes from actual runs stored in Redis for that subreddit. Cold start is designed rather than faked ("Nobody has tried today's letter yet. Go first."). The local mock harness (`tools/mock-api.mjs`) exists only for UI development and is never deployed.
+
+## Built during the hackathon
+Everything here was written on 2026-12-08 during the submission period, starting from the official `reddit/devvit-template-react` scaffold (via our own `upvote-grid` reference app's config). The game design, content (prompts and the weekday letter curve), input engine, server and art direction are all new.
+
+## AI assistance disclosure
+This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed by the team. The agent wrote most of the code, the prompts and the docs under human direction and review. The game concept ("Don't Stop" plus a daily banned letter) came from the team.
+
+## License
+BSD-3-Clause (template license). ENABLE word list: public domain.
