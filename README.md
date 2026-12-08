@@ -30,9 +30,21 @@ Type or Die is a daily writing game that lives inside a Reddit post. Every day t
 - Development subreddit (playtests): r/type_or_die_dev
 
 ## Screenshots
-| Feed card | Writing, 1 s from burning | Famous last words | The Wall | Three days, three covers |
-|---|---|---|---|---|
-| ![feed](media/1-feed-card.png) | ![dread](media/2-writing-mid-dread.png) | ![death](media/3-death-card-underlined-letter.png) | ![wall](media/4-wall.png) | ![days](media/5-three-days-side-by-side.png) |
+| Feed card | Writing under pressure | Death flood | Survivor's matchbook |
+|---|---|---|---|
+| ![feed](media/1-feed-card.png) | ![pressure](media/2-writing-under-pressure.png) | ![flood](media/3-death-flood.png) | ![matchbook](media/4-survivor-matchbook.png) |
+
+| Ghost replay | The Wall | Graveyard tombstone |
+|---|---|---|
+| ![replay](media/5-ghost-replay.png) | ![wall](media/6-wall.png) | ![tombstone](media/7-graveyard-tombstone.png) |
+
+Where each one comes from (v0.0.23–0.0.24, 390–400 px):
+- **1, 2, 3, 5, 6, 7: real Reddit in Safari.** 2, 3 and 5 are a practice run by the one account that has played so far (u/saurabh42). It typed a sentence, paused for 3 s while the matches burned, then typed the V. Shot 5 is the ghost replay of that same run, re-typed with its real timing. Shot 7 is that account's real counted death on "leav".
+- **4: the local test server** (`tools/mock-api.mjs`), because no real run has survived on Reddit since the matchbooks shipped. The page text in it is a scripted test run.
+- Today's pages and the next seven each have their own cover (FLUX.2-pro): `media/typeordie-matchbook-covers-no6-15-20261208-2205-senses.png`. A day without its own art falls back to a lone-match cover with the real day number: `media/typeordie-390-local-generic-cover-fallback-20261208-2215.png`.
+- The full senses and replay flow on the local server (pause, char-away, flood, replay, Wall Replay button): `media/typeordie-contact-sheet-local-20261208-2205-senses.png`.
+
+### Earlier rounds
 
 Every screen in order, from real Reddit (v0.0.18, 400 px window, a practice run): `media/typeordie-contact-sheet-reddit-20261208-2150-inner.png`. The same flow from the local test server, including the red flood on death: `media/typeordie-contact-sheet-local-20261208-2150-inner.png`.
 
@@ -101,7 +113,12 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
 - **Feed card** (inline, 512 px, no scrolling and no gestures): a masthead in the day's colour, a matchbook illustration, today's banned letter in giant type (88 px), the prompt, the one-line rule ("Write for 60 seconds. Type V or pause for 5 seconds and your page burns."), real stats ("12 wrote · 41% survived · deadliest word: 'every'"), and one **Start typing** button. After you play it shows your own result.
 - **Start screen**: the banned letter in giant red type, today's prompt, one line ("Don't type V. Don't stop for 5 seconds.") and a Hardcore switch. The page itself says "First key starts the clock."
 - **After a run, four story cards** (tap anywhere for the next, or "Skip to summary"): the moment (your famous last words, fatal letter underlined, or "Survived."), your numbers in one row (time, real words, rank today), the community (the Graveyard's burnt pile of fatal words with **Share your famous last words**, or the Wall's pinned pages with **Pin it to the Wall**), and tomorrow (your match strip, when the next letter is drawn, **Practice again**). Then the summary with the Your page / Wall / Graveyard tabs.
-- **Ghost-replay capture**: every counted run records its keystroke timing (one small op per input event). The server keeps it only if it plays back to exactly the submitted text within the run's time, so later replays can re-type a run with the writer's real rhythm and pauses.
+- **Ghost replays**: every counted run records its keystroke timing (one small op per input event). The server keeps it only if it plays back to exactly the submitted text within the run's time.
+  - **▶ Replay** on a Wall piece or a shared last line re-types that run live with the writer's real rhythm. Their real hesitations bring the dread back: matches burn, the vignette closes in and the heartbeat starts. It ends in their real death or survival. Speed 1×/2×, skip to the end, replay again.
+  - **▶ Watch your run** on your summary replays the run you just wrote (practice included) or your saved run of the day.
+  - A replay shows a whole page, so other people can only watch runs whose words the writer already made public: a piece pinned to the Wall, or famous last words shared as a comment. Profanity is masked. Only runs recorded after capture shipped (v0.0.18) can replay; older ones show no button.
+- **Matchbook of the day** (collectible): every prompt has its own matchbook cover (FLUX.2-pro art, no text in the image). Survive and you keep the clean cover with a STILL ALIVE banner. Die and the same cover comes back charred from the bottom, with a red BURNT stamp and embers, all drawn in CSS. The day number and prompt are drawn in code.
+- **Your matchbook collection**: one cover per day you played, stored per user (`mb:<userId>` in Redis), shown as a row on your summary. It is the reason to come back tomorrow.
 - **Writing screen**: calm and almost empty. Your words are the hero (22–24 px on paper). A 3 px timer sliver runs along the top edge, with one quiet row under it ("NO V · 37s") and the prompt in italics. A tiny "9 unique words" sits at the bottom, and all of it stays above the phone keyboard. **Idle dread:** the moment you pause for 2 seconds, five match heads slide in ("3s until the page burns") and burn out one per second. Your text fades toward faint grey while a red vignette closes in from every edge. The next keystroke snaps it all back in about 80 ms. With reduced motion you get the sharp countdown text instead of the fade and vignette. Android haptics pulse in the last 1.5 s.
 - **Three endings**:
   - Every death first floods the whole view red with one huge line ("You typed a V." with the fatal fragment "…mov", or "You went quiet.") for about 0.6 s, then the result card slides up.
@@ -115,11 +132,16 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
   Below it, **Today's writers** links to the Wall (top pinned line) and the Graveyard (deadliest word). Secondary actions: Comment my score, Post my piece, Practice run.
 - **Shared last words**: when a player shares their famous last words as a comment, the app reads those real comments back from the post (cached 60 s). The Graveyard shows each full last line with the fatal letter underlined and a link to the comment, and a quiet Wall (fewer than two pieces) leads with yesterday's Wordsmith and today's shared lines instead of an empty box.
 - **The Wall**: today's survivors' pieces with username, word count and a skull for hardcore. Hearts (one per person, not on your own piece), sort by Most loved / Newest, Report, and a moderator-only Remove/Approve. Pieces with 3+ reports hide until a moderator decides. A light profanity mask applies on display.
-- **The Graveyard**: the words that killed people today, as tombstones, a histogram of death times in 5-second buckets plus survivors (each occupied bucket is spelled out, e.g. "1 died at 10–14 s"), and a breakdown of letter deaths vs stopping.
+- **The Graveyard**: "Here lies your page": a tombstone card with the word that killed you painted on its ribbon. Each shared last line gets a small tombstone with its fatal word. Then the words that killed people today, as a burnt pile, a histogram of death times in 5-second buckets plus survivors (each occupied bucket is spelled out, e.g. "1 died at 10–14 s"), and a breakdown of letter deaths vs stopping.
 - **Yesterday ribbon**: yesterday's letter, prompt and stats, plus **Wordsmith of the day** (yesterday's most-hearted Wall piece).
 - **Hardcore mode** (opt-in): no backspace, and words blur 2 seconds after you type them. Earns a skull on the Wall.
 - **Comments, the allowed way**: the app posts one pinned prompt comment per daily post. *Comment my score* replies to it as the player, after a preview. If the player adds their own line, or shares their piece or last words, it goes top-level as the player. Nothing is ever posted automatically or required.
-- **Sound** (off by default): typewriter clacks, a thock per new word, a bell, a dull thump, and a crackle each time a match burns out. All synthesised with WebAudio, with no audio files.
+- **Sound and haptics** (all synthesised with WebAudio, no audio files; a speaker button mutes and is remembered; nothing plays before your first tap):
+  - *Typewriter*: a clack on every key, pitched by keyboard row, with a thunk for space and a carriage return plus bell for Enter.
+  - *Pressure*: pause for a moment and a heartbeat starts (60 rising to 140 bpm), with a 55 Hz drone opening up and a clock tick speeding up. Each burning match strikes and hisses. Your next key cuts it all and the room exhales.
+  - *Death*: a fire whoosh. Your text chars away letter by letter, outward from the fatal letter, with embers. The red flood creeps in while it burns.
+  - *Survival*: a match flare and a warm chord.
+  - *Android*: vibrates on each key, with the heartbeat and on death and survival. On iPhone, sound carries it.
 - **Accessibility**: WCAG AA contrast on the paper (coal 13.5:1, secondary brown 5.1:1, struck red 5.05:1, paper on the red NO-letter block 5.05:1), pinch-zoom allowed, 20 px writing text so iOS never zooms the input, `prefers-reduced-motion` respected, labelled controls, keyboard-friendly.
 - **Logged-out players** can play a full run. Saving prompts Reddit login (`showLoginPrompt`).
 - **Old posts** keep their own day and letter and say "Today's letter is waiting" with a link.
@@ -173,10 +195,16 @@ Everything here was written on 2026-12-08, inside the submission period. The fir
 - **15:49–16:05 IST:** an inline fallback when expanded mode doesn't open, sticky daily posts, archive-page copy, and the public demo subreddit r/TypeOrDieGame (v0.0.9).
 - **20:19–21:19 IST:** the Matchbook redesign (v0.0.10), the round-2 writing screen with idle dread and the red flood (v0.0.11), daily variety (cover colourways, edition numbers, the match strip, the tomorrow teaser and backfilled archive pages, v0.0.12), then fixes from two review rounds: share-first result buttons, real shared last words in the Graveyard and on the Wall, practice-only copy, and soft-keyboard hardening (v0.0.13–0.0.16).
 
+- **21:46–22:15 IST:** the senses pass (sound, pressure, char-away death), ghost replays, the matchbook-of-the-day covers and collection, and Graveyard tombstones (v0.0.22–0.0.24).
+
 Each version was uploaded with `devvit upload`, installed on r/TypeOrDieGame and checked in Safari at phone and desktop widths; the screenshots in `media/` are from those checks.
 
 ## AI assistance disclosure
-This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed by the team. The agent wrote most of the code, the prompts and the docs under human direction and review. The matchbook theme illustration (`src/client/assets/matchbook.webp`) was generated with an image model; the UI is hand-built in React and CSS (no generated UI images ship). The game concept ("Don't Stop" plus a daily banned letter) came from the team.
+This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed by the team. The agent wrote most of the code, the prompts and the docs under human direction and review. Generated images:
+- The matchbook theme illustration (`src/client/assets/matchbook.webp`) came from an image model.
+- The daily matchbook covers (`src/client/assets/covers/`) and the tombstone card (`src/client/assets/tombstone.webp`) were made with FLUX.2-pro (Black Forest Labs, via Azure AI Foundry).
+
+The UI, the burnt-cover effect and every piece of text on the art are hand-built in React and CSS. All sound is synthesised in code. The game concept ("Don't Stop" plus a daily banned letter) came from the team.
 
 ## License
 BSD-3-Clause (template license). ENABLE word list: public domain.

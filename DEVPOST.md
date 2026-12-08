@@ -12,6 +12,9 @@ There's a well-known kind of writing app that deletes everything if you stop typ
 
 ## What it does
 - **What's daily:** a new page at 00:01 UTC with its own edition number ("No. 8"), prompt, banned letter (rare on Monday, always E on Sunday) and cover colour. A row of matches shows your recent days (lit = survived, burnt = died), tomorrow's letter stays hidden until midnight UTC, and yesterday's best piece is featured as **Wordsmith of the day**.
+- **Ghost replays:** tap **▶ Replay** on a Wall piece or a shared last line and the run re-types itself live, with the writer's real rhythm. Where they hesitated, the dread comes back: matches burn, the page reddens, a heartbeat starts. Then it ends the way it really ended. Only runs whose words were already made public can be watched by others, and you can always watch your own.
+- **The page is alive:** typewriter clacks pitched by keyboard row, a heartbeat and drone that build the moment you pause, a strike for every burning match, and on death your text chars away letter by letter from the fatal letter while the page floods red. All sound is synthesised in code; Android also vibrates.
+- **Matchbook of the day:** every prompt has its own collectible matchbook cover. Survive and you keep it clean ("STILL ALIVE"); die and it comes back charred and stamped BURNT. Your covers line up as a collection, one per day played. The Graveyard gives you a tombstone with your fatal word on its ribbon.
 - **Famous last words:** when you die, the result leads with sharing your last line as a comment (after a preview). The Graveyard reads those real comments back and shows each full line with the fatal letter underlined.
 - Each day the app posts a new page with a prompt ("Convince a pigeon to move out of your way") and a banned letter set in giant type on the feed card.
 - You write for 60 seconds. Hesitate for 2 seconds and five match heads appear and burn out one per second, while your words fade to grey and a red vignette closes in from the edges; at 5 seconds the screen floods red: "You went quiet." Type the banned letter, anywhere and in any case, and the page freezes with that letter underlined in red: your famous last words.
@@ -27,11 +30,14 @@ There's a well-known kind of writing app that deletes everything if you stop typ
 - **Scheduler** posts each day at 00:01 UTC. **postData** pins each post to its own day, so old pages still work. **Redis** holds the per-day boards, fatal-word counts, histogram, Wall, hearts, reports and streaks.
 - **Server-side verification**: the same tokenizer and dictionary run on the server. It checks the banned letter, plausibility and a server-side start time before anything reaches the board. Only your first run counts.
 - An **input engine** built for phone keyboards. A transparent textarea sits over a mirror layer that inks recognised words. Rules are checked on `input` events, so Android IME, swipe typing, autocorrect and dictation all go through the same rules. Paste is blocked, and the layout follows `visualViewport` so the keyboard never covers the page.
-- Art direction: paper and ink. Courier Prime, Fraunces and Special Elite are self-hosted, the textures are SVG noise, and the sound is WebAudio-synthesised (off by default). There are no image files at all.
+- **Ghost replays**: each counted run's keystrokes are stored as compact timed edits (`[dt, pos, del, ins]`). The server accepts them only if they play back to exactly the verified text within the run's time.
+- **Senses**: a small WebAudio synth engine with a 32-voice cap, a master limiter, gesture unlock, a remembered mute and visibility suspend. There are no audio files.
+- **Art**: one FLUX.2-pro matchbook cover per scheduled prompt, cropped to a WebP of about 40 KB. The burnt version is a CSS char mask, a stamp and embers over the same image, and the text is drawn in code.
 
 ## Challenges we ran into
 - Mobile keyboards. Gboard reports `keyCode 229`, swipe typing commits whole words, and autocorrect rewrites text. We dropped key events entirely and diff the textarea's value on every input.
 - Bundling a dictionary with no external fetch. We prefix-compressed ENABLE from 1.7 MB to 560 KB, lazy-loaded it in the game view, and bundled the same file into the server for re-scoring.
+- iPhone Safari: our haptic fallback (a hidden switch input) stole focus from the text field after the first key. We caught it on real Reddit and made haptics skip while you're typing.
 - Making cold start honest. Every number is real, and an empty Wall or Graveyard looks intentional, not broken.
 
 ## What we learned
@@ -44,7 +50,7 @@ There's a well-known kind of writing app that deletes everything if you stop typ
 - Community-submitted prompts, voted on by the subreddit.
 
 ## Built with
-devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wordlist, webaudio
+devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wordlist, webaudio, flux-2-pro
 
 ## Links
 - App listing: https://developers.reddit.com/apps/type-or-die
@@ -54,7 +60,7 @@ devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wo
 - Code: games/tongue-tied (public repository link pending approval)
 
 ## Built during the hackathon
-All of it was written on 2026-12-08, starting from the official Devvit React template (first commit 08:29 IST). The git history shows each step: server and writing engine in the morning, the public demo subreddit in the afternoon, then the Matchbook redesign, daily variety and two review rounds in the evening (v0.0.9 to v0.0.16), each version uploaded and checked on real Reddit. See the README for the timeline.
+All of it was written on 2026-12-08, starting from the official Devvit React template (first commit 08:29 IST). The git history shows each step: server and writing engine in the morning, the public demo subreddit in the afternoon, then the Matchbook redesign, daily variety and two review rounds in the evening (v0.0.9 to v0.0.16), and the senses pass, ghost replays and matchbook collection at night (v0.0.17 to v0.0.24), each version uploaded and checked on real Reddit. See the README for the timeline.
 
 ## AI assistance
-Built with an AI coding agent (Claude) under the team’s direction. The matchbook theme illustration was generated with an image model; the UI is hand-built. See the README for the full disclosure.
+Built with an AI coding agent (Claude) under the team’s direction. The matchbook theme illustration, the daily matchbook covers and the tombstone card were generated with image models (FLUX.2-pro for the covers and tombstone). The UI, the burnt effect, all text on the art and all sound are built in code. See the README for the full disclosure.

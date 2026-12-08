@@ -85,7 +85,7 @@ http
       if (p === '/api/init') {
         const yd = dayFor(addDays(day, -1));
         // mock collection: two earlier days plus today once played
-        const collection = [{ dayKey: addDays(day, -2), outcome: 'survived' }, { dayKey: addDays(day, -1), outcome: 'letter' }, ...(state.mine ? [{ dayKey: day, outcome: state.mine.outcome }] : [])];
+        const collection = [{ dayKey: addDays(day, -2), outcome: 'survived' }, { dayKey: addDays(day, -1), outcome: 'letter' }, ...(state.mine ? [{ dayKey: day, outcome: state.mine.outcome }] : []), ...(process.argv.includes('--no-art') ? [{ dayKey: addDays(day, 30), outcome: 'survived' }, { dayKey: addDays(day, 31), outcome: 'letter' }] : [])];
         return json(res, 200, {
           collection,
           type: 'init', postId: 't3_mock', dayKey: day, isToday: true, todayPostId: 't3_mock',
