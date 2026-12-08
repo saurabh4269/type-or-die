@@ -1,3 +1,4 @@
+import { useMuted } from './burn';
 import type { CSSProperties, ReactNode } from 'react';
 
 /** The banned letter as a struck-red "NO V" block. `size` is the block's height in px. */
@@ -297,3 +298,24 @@ export const BurntPile = ({ words }: { words: { word: string; count: number }[] 
     ))}
   </ol>
 );
+
+/** The remembered sound switch (senses:muted), shared by the writer and the replay player. */
+export const MuteButton = ({ className = '' }: { className?: string }) => {
+  const [muted, toggle] = useMuted();
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        toggle();
+      }}
+      className={`grid h-9 w-9 place-items-center rounded ${className}`}
+      style={{ background: 'transparent', border: 0, color: muted ? 'var(--pencil)' : 'var(--ink)' }}
+      aria-pressed={!muted}
+      aria-label={muted ? 'Sound off. Turn sound on' : 'Sound on. Turn sound off'}
+      title={muted ? 'Sound off' : 'Sound on'}
+    >
+      <SpeakerIcon on={!muted} />
+    </button>
+  );
+};

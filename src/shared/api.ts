@@ -1,3 +1,4 @@
+import type { ReplayOp } from './replay';
 export type Outcome = 'survived' | 'letter' | 'silence';
 
 export type ErrorResponse = { status: 'error'; message: string };
@@ -27,6 +28,8 @@ export type MyResult = {
   percentile: number | null;
   pinned: boolean;
   commented: boolean;
+  /** a ghost replay of this run exists (counted runs recorded after capture shipped) */
+  replay?: boolean;
 };
 
 export type PlayerStats = {
@@ -58,6 +61,8 @@ export type InitResponse = {
   mine: MyResult | null;
   player: PlayerStats | null;
   yesterday: Yesterday | null;
+  /** Your matchbook collection: one cover per day you played, oldest first. */
+  collection: CollectedBook[];
   /** This post's week, Monday first: your outcome per day; letters after today stay hidden. */
   week: WeekMark[];
 };
@@ -102,6 +107,8 @@ export type Piece = {
   /** only sent to moderators */
   reports?: number;
   hidden?: boolean;
+  /** the run behind this piece can be replayed */
+  replay?: boolean;
 };
 
 export type WallResponse = { type: 'wall'; pieces: Piece[]; total: number };
@@ -116,7 +123,27 @@ export type GraveyardResponse = {
   shared: SharedLine[];
 };
 
-export type SharedLine = { username: string; line: string; word: string | null; at: string; permalink: string };
+export type SharedLine = {
+  username: string;
+  line: string;
+  word: string | null;
+  at: string;
+  permalink: string;
+  /** id to fetch this writer's ghost replay with, when one exists */
+  replay?: string;
+};
+
+/** A ghost replay: the run re-typed from its recorded keystroke timing (src/shared/replay.ts). */
+export type ReplayResponse = {
+  type: 'replay';
+  username: string;
+  outcome: Outcome;
+  seconds: number;
+  hardcore: boolean;
+  ops: ReplayOp[];
+};
 
 export type CommentRequest = { dayKey: string; kind: 'score' | 'piece'; message: string };
 export type CommentResponse = { type: 'comment'; commentId: string; topLevel: boolean };
+
+export type CollectedBook = { dayKey: string; outcome: Outcome };

@@ -6,13 +6,14 @@ import { createRoot } from 'react-dom/client';
 import type { CommentResponse, FinishRequest, FinishResponse, InitResponse, MyResult, StartResponse } from '../shared/api';
 import { coverFor, dayFor, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { lastWords, scoreText, tokenAt, type Dictionary } from '../shared/words';
-import { api, ApiError, clock, loadDictionary, storage } from './lib';
-import { setSound, soundOn } from './sound';
+import { api, ApiError, clock, loadDictionary, ReplayContext, storage } from './lib';
+import type { ReplayOp } from '../shared/replay';
+import { Replay, type ReplaySource } from './Replay';
 import { CommentSheet, Result, type RunView } from './Result';
 import { Story } from './Story';
 import { Graveyard, Wall, YesterdayRibbon } from './Community';
 import { Writer, type RunEnd } from './Writer';
-import { SpeakerIcon, Spinner } from './ui';
+import { MuteButton, Spinner } from './ui';
 
 type Tab = 'write' | 'wall' | 'graveyard';
 
@@ -81,12 +82,14 @@ export const App = () => {
   const [dictError, setDictError] = useState(false);
   const [tab, setTab] = useState<Tab>('write');
   const [hardcore, setHardcore] = useState(storage.get('tt:hardcore') === '1');
-  const [sound, setSoundState] = useState(soundOn());
   const [writing, setWriting] = useState(false); // a Writer is mounted (vs. a result)
   const [running, setRunning] = useState(false); // the clock is ticking
   const [runKey, setRunKey] = useState(0);
   const [practice, setPractice] = useState(false);
   const [run, setRun] = useState<RunView | null>(null);
+  // ghost replays: the run just written (kept in memory, practice included) and the open player
+  const [tape, setTape] = useState<{ outcome: RunEnd['outcome']; seconds: number; ops: ReplayOp[] } | null>(null);
+  const [replay, setReplay] = useState<ReplaySource | null>(null);
   const [runPractice, setRunPractice] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -182,6 +185,10 @@ export const App = () => {
                   player: r.player,
                   // light today's match (or burn it) without a reload
                   week: prev.week.map((w) => (w.dayKey === dayKey && r.mine ? { ...w, outcome: r.mine.outcome } : w)),
+                  collection:
+                    r.mine && !prev.collection?.some((b) => b.dayKey === dayKey)
+                      ? [...(prev.collection ?? []), { dayKey, outcome: r.mine.outcome }].sort((a, b) => (a.dayKey < b.dayKey ? -1 : 1))
+                      : prev.collection,
                 }
               : prev
           );
@@ -213,6 +220,7 @@ export const App = () => {
   const onEnd = useCallback(
     (end: RunEnd) => {
       endedAt.current = performance.now();
+      setTape(end.keys?.length ? { outcome: end.outcome, seconds: end.seconds, ops: end.keys } : null);
       const view = fromEnd(end, dict, day.letter, runHardcore.current);
       setRunning(false);
       setRun(view);
@@ -274,10 +282,6 @@ export const App = () => {
     scrollRef.current?.scrollTo({ top: 0 });
   }, [writing, runKey]);
 
-  const toggleSound = () => {
-    setSound(!sound);
-    setSoundState(!sound);
-  };
 
   const isPracticeRun = Boolean(counted) || practice;
 
@@ -285,19 +289,7 @@ export const App = () => {
   const meta = (
     <>
       <span className="t-type text-[13px] muted">No. {day.number}</span>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          toggleSound();
-        }}
-        className="grid h-9 w-9 place-items-center rounded"
-        style={{ background: 'transparent', border: 0, color: sound ? 'var(--ink)' : 'var(--pencil)' }}
-        aria-pressed={sound}
-        aria-label={sound ? 'Sound on' : 'Sound off'}
-      >
-        <SpeakerIcon on={sound} />
-      </button>
+      <MuteButton />
     </>
   );
 
@@ -386,6 +378,7 @@ export const App = () => {
   );
 
   return (
+    <ReplayContext.Provider value={setReplay}>
     <div
       className="desk flex flex-col"
       style={{
@@ -470,6 +463,7 @@ export const App = () => {
           <div className="mx-auto max-w-[720px] pb-6">
             <Result
               openPinPreview={pinFromStory}
+              collection={init?.collection ?? []}
               day={day}
               run={run}
               username={username}
@@ -487,6 +481,13 @@ export const App = () => {
               onPractice={startPractice}
               onWall={() => setTab('wall')}
               onGraveyard={() => setTab('graveyard')}
+              onReplay={
+                tape
+                  ? () => setReplay({ kind: 'local', username: username ?? 'you', ...tape })
+                  : counted?.replay && username
+                    ? () => setReplay({ kind: 'fetch', id: 'me', username })
+                    : null
+              }
             />
             {init?.yesterday && (
               <div className="mt-6 px-4 sm:px-6">
@@ -510,7 +511,7 @@ export const App = () => {
         )}
         {tab === 'graveyard' && (
           <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pb-6 pt-4 sm:px-6">
-            <Graveyard letter={day.letter} isToday={init?.isToday ?? true} />
+            <Graveyard letter={day.letter} isToday={init?.isToday ?? true} mine={counted} />
             {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
           </div>
         )}
@@ -558,7 +559,9 @@ export const App = () => {
           onPost={postComment}
         />
       )}
+      {replay && <Replay src={replay} letter={day.letter} onClose={() => setReplay(null)} />}
     </div>
+    </ReplayContext.Provider>
   );
 };
 

@@ -745,3 +745,250 @@ button:disabled {
   overflow: hidden;
   box-shadow: 0 10px 24px -12px rgba(39, 36, 31, 0.6);
 }
+
+/* ---------- senses: the page chars away (burn.tsx) ---------- */
+.ash {
+  position: relative;
+  animation: ash 520ms var(--ease-out) both;
+  animation-delay: var(--d);
+}
+@keyframes ash {
+  30% {
+    color: #e0702a;
+    text-shadow: 0 0 6px rgba(240, 150, 60, 0.9);
+  }
+  100% {
+    color: #2b2119;
+    opacity: 0.14;
+    filter: blur(1.2px);
+    transform: translateY(-2px);
+  }
+}
+.ember {
+  position: absolute;
+  left: 40%;
+  top: 0.1em;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #f39a3c;
+  box-shadow: 0 0 6px 1px rgba(243, 154, 60, 0.85);
+  opacity: 0;
+  pointer-events: none;
+  animation: ember 1000ms ease-out both;
+  animation-delay: var(--d);
+}
+@keyframes ember {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), -34px);
+  }
+}
+/* the death flood creeps in while the letters char, then lands */
+.flood-slow {
+  animation: flood-creep 1300ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+.flood-slow > * {
+  animation: flood 320ms var(--ease-out) 950ms both;
+}
+@keyframes flood-creep {
+  0% {
+    background: rgba(172, 52, 38, 0);
+  }
+  55% {
+    background: rgba(172, 52, 38, 0.32);
+  }
+  100% {
+    background: var(--stamp);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ember {
+    display: none;
+  }
+  .flood-slow,
+  .flood-slow > * {
+    animation: none;
+  }
+}
+/* ghost replay player (Replay.tsx) */
+.replay {
+  background: var(--paper);
+}
+.ghost-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--stamp);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+.replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--type);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ---------- collectible matchbooks (Matchbook.tsx) ---------- */
+.mb {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #1f1b18;
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.25),
+    0 8px 18px -8px rgba(39, 36, 31, 0.55);
+  flex: none;
+}
+.mb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mb-banner {
+  position: absolute;
+  top: 5%;
+  left: 7%;
+  right: 7%;
+  padding: 0.08em 0 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #f7efdc;
+  background: var(--stamp);
+  box-shadow: inset 0 0 0 2px rgba(247, 239, 220, 0.35);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+}
+.mb-no {
+  position: absolute;
+  right: 6%;
+  bottom: 3%;
+  font-weight: 700;
+  color: #27241f;
+  background: rgba(247, 239, 220, 0.88);
+  padding: 0 0.35em;
+  border-radius: 2px;
+}
+.mb-burnt .mb-no {
+  color: #f7efdc;
+  background: transparent;
+}
+/* burnt: charred from the bottom with a jagged, glowing edge */
+.mb-char,
+.mb-glow {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 33%;
+  clip-path: polygon(0 22%, 5% 12%, 11% 30%, 17% 9%, 24% 20%, 31% 2%, 37% 26%, 45% 14%, 50% 31%, 57% 6%, 63% 18%, 70% 0, 77% 24%, 83% 11%, 90% 28%, 95% 8%, 100% 16%, 100% 100%, 0 100%);
+}
+.mb-glow {
+  height: 36%;
+  background: linear-gradient(to bottom, #ffb347 0, #e2552a 6%, rgba(140, 40, 20, 0.85) 14%, transparent 30%);
+  mix-blend-mode: screen;
+  opacity: 0.9;
+}
+.mb-char {
+  z-index: 1;
+  background:
+    radial-gradient(120% 60% at 30% 100%, #050404 30%, transparent 70%),
+    linear-gradient(to bottom, rgba(26, 18, 14, 0.75) 0, #120d0b 28%, #070505 100%);
+}
+.mb-burnt img {
+  filter: sepia(0.35) saturate(0.8) brightness(0.92);
+}
+.mb-stamp {
+  position: absolute;
+  z-index: 2;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  padding: 0.02em 0.22em 0;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--stamp);
+  border: 0.08em solid var(--stamp);
+  border-radius: 0.08em;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+}
+.mb-small .mb-stamp {
+  border-width: 0.06em;
+}
+.mb-ember {
+  position: absolute;
+  z-index: 2;
+  bottom: 30%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow: 0 0 5px 1px rgba(255, 150, 60, 0.9);
+  opacity: 0;
+  animation: mb-ember 2.2s ease-out infinite;
+}
+@keyframes mb-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(6px, -46px);
+  }
+}
+.mb-row {
+  scrollbar-width: none;
+}
+.tomb {
+  position: relative;
+}
+.tomb img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tomb-word {
+  position: absolute;
+  left: 25%;
+  right: 25%;
+  top: 77.5%;
+  height: 8%;
+  display: grid;
+  place-items: center;
+  color: #f7efdc;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mb-ember {
+    display: none;
+  }
+}

@@ -23,6 +23,7 @@ const state = {
   hearts: new Set(),
   fatal: new Map(),
   hist: Array(13).fill(0),
+  replays: new Map(),
 };
 
 const seed = () => {
@@ -35,6 +36,19 @@ const seed = () => {
   texts.forEach((t, i) => state.wall.push({ id: `u${i}`, username: names[i], text: t, score: scoreText(dict, t).score, hardcore: i === 1, hearts: 7 - i * 3, ts: Date.now() - i * 3600e3 }));
   [['the', 9], ['every', 4], ['never', 3], ['here', 2]].forEach(([w, c]) => state.fatal.set(w, c));
   state.hist = [0, 1, 2, 3, 4, 2, 2, 1, 1, 0, 1, 0, 3];
+  // a local-only test tape for u0: one key per ~180 ms, with a 3.6 s hesitation after the first sentence
+  {
+    const t = texts[0];
+    const ops = [];
+    let at = 0;
+    for (let i = 0; i < t.length; i++) {
+      const dt = i === 0 ? 0 : t[i - 1] === '.' ? 3600 : 120 + ((i * 53) % 140);
+      at += dt;
+      if (at > 59000) break;
+      ops.push([dt, i, 0, t[i]]);
+    }
+    state.replays.set('u0', { username: names[0], outcome: 'survived', seconds: 60, hardcore: false, ops });
+  }
   state.runs = Array.from({ length: 22 }, (_, i) => ({ score: 10 + i * 2, outcome: i % 5 === 0 ? 'survived' : 'letter' }));
 };
 if (process.argv.includes('--seed')) seed();
@@ -70,7 +84,10 @@ http
       await new Promise((r) => setTimeout(r, 120)); // a little latency
       if (p === '/api/init') {
         const yd = dayFor(addDays(day, -1));
+        // mock collection: two earlier days plus today once played
+        const collection = [{ dayKey: addDays(day, -2), outcome: 'survived' }, { dayKey: addDays(day, -1), outcome: 'letter' }, ...(state.mine ? [{ dayKey: day, outcome: state.mine.outcome }] : [])];
         return json(res, 200, {
+          collection,
           type: 'init', postId: 't3_mock', dayKey: day, isToday: true, todayPostId: 't3_mock',
           username: state.loggedIn ? state.username : null, isMod: true, stats: stats(), mine: mineView(), player: state.player,
           // mock history: alternating past outcomes, one missed day, so every strip state renders
@@ -99,12 +116,14 @@ http
           if (fatalWord) state.fatal.set(fatalWord, (state.fatal.get(fatalWord) ?? 0) + 1);
           state.hist[b.outcome === 'survived' ? 12 : Math.min(11, Math.floor(b.seconds / 5))]++;
           state.player = { streak: 3, best: 5, played: 4, survived: 1 };
+          if (Array.isArray(b.keys) && b.keys.length) state.replays.set('me', { username: state.username, outcome: b.outcome, seconds: state.mine.seconds, hardcore: b.hardcore, ops: b.keys });
         }
+        if (state.mine) state.mine.replay = state.replays.has('me');
         return json(res, 200, { type: 'finish', practice, mine: mineView(), run: { score, outcome: b.outcome, seconds: b.seconds }, stats: stats(), player: state.player });
       }
       if (p === '/api/wall') {
         const sort = url.searchParams.get('sort');
-        const pieces = [...state.wall].sort((a, b) => (sort === 'new' ? b.ts - a.ts : b.hearts - a.hearts)).map((x) => ({ ...x, hearted: state.hearts.has(x.id), mine: x.id === 'me' }));
+        const pieces = [...state.wall].sort((a, b) => (sort === 'new' ? b.ts - a.ts : b.hearts - a.hearts)).map((x) => ({ ...x, hearted: state.hearts.has(x.id), mine: x.id === 'me', replay: state.replays.has(x.id) }));
         return json(res, 200, { type: 'wall', pieces, total: pieces.length });
       }
       if (p === '/api/wall/pin') {
@@ -122,9 +141,14 @@ http
         return json(res, 200, { hearted: on, hearts: piece.hearts });
       }
       if (p === '/api/wall/report' || p === '/api/wall/moderate') return json(res, 200, { ok: true });
+      if (p === '/api/replay') {
+        const r = state.replays.get(url.searchParams.get('id'));
+        if (!r) return json(res, 404, { status: 'error', message: 'This run has no replay.' });
+        return json(res, 200, { type: 'replay', ...r });
+      }
       if (p === '/api/graveyard') {
         const fatal = [...state.fatal.entries()].sort((a, b) => b[1] - a[1]).map(([word, count]) => ({ word, count }));
-        return json(res, 200, { type: 'graveyard', fatal, hist: state.hist, stats: stats(), shared: state.mine && state.mine.commented && state.mine.outcome !== 'survived' ? [{ username: state.username, line: lastWords(state.mine.text, state.mine.fatalIndex ?? state.mine.text.length).text, word: state.mine.fatalWord, at: '0:13', permalink: '/r/mock/comments/x/y/c1/' }] : [] });
+        return json(res, 200, { type: 'graveyard', fatal, hist: state.hist, stats: stats(), shared: state.mine && state.mine.commented && state.mine.outcome !== 'survived' ? [{ username: state.username, line: lastWords(state.mine.text, state.mine.fatalIndex ?? state.mine.text.length).text, word: state.mine.fatalWord, at: '0:13', permalink: '/r/mock/comments/x/y/c1/', ...(state.replays.has('me') ? { replay: 'me' } : {}) }] : [] });
       }
       if (p === '/api/comment') {
         const b = await body(req);
@@ -132,7 +156,7 @@ http
         return json(res, 200, { type: 'comment', commentId: 't1_mock', topLevel: b.kind === 'piece' || Boolean(b.message?.trim()) });
       }
       if (p === '/api/logout') { state.loggedIn = false; return json(res, 200, {}); }
-      if (p === '/api/reset') { state.mine = null; state.player = null; return json(res, 200, {}); }
+      if (p === '/api/reset') { state.mine = null; state.player = null; state.replays.delete('me'); return json(res, 200, {}); }
       return json(res, 404, { status: 'error', message: 'no route' });
     }
     const f = path.join(root, p === '/' ? 'game.html' : p);

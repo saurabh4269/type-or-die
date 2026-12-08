@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
-import type { GraveyardResponse, Piece, SharedLine, WallResponse, Yesterday } from '../shared/api';
+import type { GraveyardResponse, MyResult, Piece, SharedLine, WallResponse, Yesterday } from '../shared/api';
 import { prettyDay } from '../shared/day';
-import { api, openComment } from './lib';
+import { api, openComment, ReplayContext } from './lib';
+import { Tombstone } from './Matchbook';
+import { fmtClock } from '../shared/day';
 import { BannedStamp, BurntPile, DotsIcon, HeartIcon, SkullIcon, Spinner } from './ui';
 
 const toast = (text: string) => {
@@ -46,6 +48,7 @@ const PieceCard = ({
 }) => {
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
+  const openReplay = useContext(ReplayContext);
 
   const heart = () => {
     if (!loggedIn) return login();
@@ -111,6 +114,11 @@ const PieceCard = ({
             {piece.score} words · {ago(piece.ts, at)}
           </span>
         </div>
+        {piece.replay && (
+          <button type="button" className="replay-btn" onClick={() => openReplay({ kind: 'fetch', id: piece.id, username: piece.username })} aria-label={`Replay u/${piece.username}'s run`}>
+            ▶ Replay
+          </button>
+        )}
         <button
           type="button"
           onClick={heart}
@@ -180,13 +188,17 @@ const FatalLine = ({ line, letter, died }: { line: string; letter: string; died:
 };
 
 /** Last words players chose to post as comments on this post (real comments, read back). */
-export const SharedLines = ({ lines, letter, title }: { lines: SharedLine[]; letter: string; title: string }) => (
+export const SharedLines = ({ lines, letter, title }: { lines: SharedLine[]; letter: string; title: string }) => {
+  const openReplay = useContext(ReplayContext);
+  return (
   <div className="scrap" style={{ transform: 'rotate(-0.6deg)' }}>
     <span className="scrap-pin" aria-hidden="true" />
     <p className="smallcaps">{title}</p>
     <ul className="mt-2 flex flex-col gap-3">
       {lines.map((l) => (
-        <li key={l.permalink}>
+        <li key={l.permalink} className="flex items-start gap-3">
+          <Tombstone word={l.word ?? 'silence'} width={58} />
+          <div className="min-w-0 flex-1">
           <p className="shared-line t-serif text-[19px] leading-snug">
             <FatalLine line={l.line.startsWith('…') ? l.line : `…${l.line}`} letter={letter} died={Boolean(l.word)} />
           </p>
@@ -197,12 +209,19 @@ export const SharedLines = ({ lines, letter, title }: { lines: SharedLine[]; let
             <button type="button" className="link" onClick={() => openComment(l.permalink)}>
               Read the comment
             </button>
+            {l.replay && (
+              <button type="button" className="replay-btn" onClick={() => openReplay({ kind: 'fetch', id: l.replay!, username: l.username })} aria-label={`Replay u/${l.username}'s run`}>
+                ▶ Replay
+              </button>
+            )}
           </p>
+          </div>
         </li>
       ))}
     </ul>
   </div>
-);
+  );
+};
 
 const useShared = () => {
   const [shared, setShared] = useState<SharedLine[] | null>(null);
@@ -319,7 +338,7 @@ export const Wall = ({
 
 const BUCKET_LABELS = ['0', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 
-export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolean }) => {
+export const Graveyard = ({ letter, isToday, mine }: { letter: string; isToday: boolean; mine: MyResult | null }) => {
   const [data, setData] = useState<GraveyardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -338,6 +357,17 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
       <p className="muted mt-1 text-[14px]">
         The words that killed us {isToday ? 'today' : 'on this page'}.
       </p>
+      {mine && mine.outcome !== 'survived' && (
+        <div className="mt-3 flex items-center gap-4">
+          <Tombstone word={mine.outcome === 'letter' ? (mine.fatalWord ?? letter) : 'silence'} width={132} />
+          <div className="min-w-0 flex-1">
+            <p className="smallcaps">Here lies your page</p>
+            <p className="t-display mt-1 text-[26px] leading-tight">
+              {mine.outcome === 'letter' ? `Killed by “${mine.fatalWord ?? letter}”` : 'Went quiet'} at {fmtClock(mine.seconds)}.
+            </p>
+          </div>
+        </div>
+      )}
       {error && <p >{error}</p>}
       {!data && !error && (
         <p className="t-type mt-3" >

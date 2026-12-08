@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import type {
+  Outcome,
   WeekMark,
   CommentRequest,
   CommentResponse,
@@ -10,6 +11,7 @@ import type {
   GraveyardResponse,
   SharedLine,
   InitResponse,
+  ReplayResponse,
   StartRequest,
   StartResponse,
   WallResponse,
@@ -24,6 +26,8 @@ import {
   getPlayer,
   getWall,
   getYesterday,
+  readRun,
+  wallVisible,
   markStart,
   moderatePiece,
   pinToWall,
@@ -71,14 +75,16 @@ api.get('/init', async (c) => {
     const d = postDay();
     const user = await me();
     const today = todayKey();
-    const [stats, mine, player, yesterday, todayPostId, isMod] = await Promise.all([
+    const [stats, mine, player, yesterday, todayPostId, isMod, replays] = await Promise.all([
       getDayStats(d),
       user ? getMine(d, user.userId) : Promise.resolve(null),
       user ? getPlayer(user.userId) : Promise.resolve(null),
       getYesterday(d),
       redis.get(`post:${today}`),
       isModerator(user?.username ?? null),
+      replayIds(d),
     ]);
+    if (mine && user) mine.replay = replays.has(user.userId);
     const week: WeekMark[] = await Promise.all(
       stripOf(d).map(async (w) => {
         const future = w.dayKey > today;
@@ -89,8 +95,18 @@ api.get('/init', async (c) => {
         return { dayKey: w.dayKey, letter: future || w.dayKey > d ? null : w.letter, outcome: m?.outcome ?? null, future, noPage: !future && !post };
       })
     );
+    // stored per user since the collection shipped; days played before that come from the week's results
+    const books: Record<string, Outcome> = {};
+    for (const w of week) if (w.outcome) books[w.dayKey] = w.outcome;
+    if (user) Object.assign(books, ((await redis.hGetAll(`mb:${user.userId}`)) ?? {}) as Record<string, Outcome>);
+    const collection = Object.entries(books)
+      .filter(([k]) => k <= today)
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .slice(-60)
+      .map(([dayKey, outcome]) => ({ dayKey, outcome }));
     return c.json<InitResponse>({
       type: 'init',
+      collection,
       week,
       postId,
       dayKey: d,
@@ -141,6 +157,8 @@ api.post('/finish', async (c) => {
     const ops = validReplay(body.keys, v.text, v.seconds);
     if (ops) {
       await redis.hSet(`rp:${d}`, { [user.userId]: JSON.stringify(ops) });
+      // shared last words are read back from comments by username; this finds the replay from there
+      await redis.hSet(`rpn:${d}`, { [user.username]: user.userId });
       replay = ` replay=${ops.length}ops`;
     } else replay = ' replay=none';
   }
@@ -149,6 +167,7 @@ api.post('/finish', async (c) => {
     getDayStats(d),
     getPlayer(user.userId),
   ]);
+  if (mine) mine.replay = (await replayIds(d)).has(user.userId);
   console.log(`finish ${d} u/${user.username} ${v.outcome} ${v.score}w ${v.seconds}s${counted ? '' : ' (practice)'}${replay}`);
   return c.json<FinishResponse>({
     type: 'finish',
@@ -165,7 +184,8 @@ api.get('/wall', async (c) => {
   const sort = c.req.query('sort') === 'new' ? 'new' : 'hearts';
   const user = await me();
   const isMod = await isModerator(user?.username ?? null);
-  const wall = await getWall(d, user?.userId ?? null, sort, isMod);
+  const [wall, replays] = await Promise.all([getWall(d, user?.userId ?? null, sort, isMod), replayIds(d)]);
+  for (const p of wall.pieces) p.replay = replays.has(p.id);
   return c.json<WallResponse>({ type: 'wall', ...wall });
 });
 
@@ -240,8 +260,40 @@ const sharedLines = async (d: string): Promise<SharedLine[]> => {
 
 api.get('/graveyard', async (c) => {
   const d = postDay();
-  const [g, shared] = await Promise.all([getGraveyard(d), sharedLines(d)]);
-  return c.json<GraveyardResponse>({ type: 'graveyard', ...g, shared });
+  const [g, shared, replays, names] = await Promise.all([getGraveyard(d), sharedLines(d), replayIds(d), redis.hGetAll(`rpn:${d}`)]);
+  const lines = shared.map((l) => {
+    const id = names?.[l.username];
+    return id && replays.has(id) ? { ...l, replay: id } : l;
+  });
+  return c.json<GraveyardResponse>({ type: 'graveyard', ...g, shared: lines });
+});
+
+// ---------- Ghost replays ----------
+// Who has a replay today (field names only; the ops stay in the hash until someone asks).
+const replayIds = async (d: string): Promise<Set<string>> => new Set(await redis.hKeys(`rp:${d}`).catch(() => [] as string[]));
+
+// A run's keystrokes reveal its whole page, so a replay is public only where its writer already made the
+// words public: a survivor's piece pinned to the Wall, or famous last words shared as a comment.
+// The writer can always watch their own.
+api.get('/replay', async (c) => {
+  const d = postDay();
+  const user = await me();
+  const q = c.req.query('id') ?? '';
+  const id = q === 'me' ? (user?.userId ?? '') : q;
+  if (!id) return c.json(fail('No such replay.'), 404);
+  const [raw, run] = await Promise.all([redis.hGet(`rp:${d}`, id), readRun(d, id)]);
+  if (!raw || !run) return c.json(fail('This run has no replay.'), 404);
+  let open = id === user?.userId || (run.outcome === 'survived' && (await wallVisible(d, id)));
+  if (!open && run.outcome !== 'survived') open = (await sharedLines(d)).some((l) => l.username === run.username);
+  if (!open) return c.json(fail('This run is private.'), 403);
+  return c.json<ReplayResponse>({
+    type: 'replay',
+    username: run.username,
+    outcome: run.outcome,
+    seconds: run.seconds,
+    hardcore: run.hardcore,
+    ops: JSON.parse(raw) as ReplayResponse['ops'],
+  });
 });
 
 // Posts a comment as the player. Called only after they tap "Post comment" on a preview.

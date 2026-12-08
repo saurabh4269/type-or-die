@@ -183,6 +183,8 @@ export const recordFirstRun = async (
   const fresh = await redis.hSetNX(`r:${d}`, userId, JSON.stringify(stored));
   if (!fresh) return false;
   await redis.del(`st:${d}:${userId}`);
+  // the matchbook collection: one cover per day played, survived or burnt
+  await redis.hSet(`mb:${userId}`, { [d]: v.outcome });
 
   const bucket = v.outcome === 'survived' ? 12 : Math.min(11, Math.floor(v.seconds / 5));
   await Promise.all([
@@ -218,6 +220,16 @@ export const updateStored = async (d: string, userId: string, patch: Partial<Sto
   const next = { ...s, ...patch };
   await redis.hSet(`r:${d}`, { [userId]: JSON.stringify(next) });
   return next;
+};
+
+/** The stored run, for ghost replays (the route decides who may see it). */
+export const readRun = readStored;
+
+/** A pinned piece that the Wall currently shows to everyone (not removed, not hidden by reports). */
+export const wallVisible = async (d: string, id: string): Promise<boolean> => {
+  const [raw, decision, reps] = await Promise.all([redis.hGet(`w:${d}`, id), redis.hGet(`wx:${d}`, id), redis.zScore(`wr:${d}`, id)]);
+  if (!raw || decision === 'removed') return false;
+  return decision === 'approved' || (reps ?? 0) < REPORT_HIDE;
 };
 
 // ---------- The Wall ----------

@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { DayStats, GraveyardResponse, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
+import type { CollectedBook, DayStats, GraveyardResponse, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
 import { api, openComment, tomorrowLine } from './lib';
-import { coverFor, fmtClock, todayKey, type Day } from '../shared/day';
+import { fmtClock, todayKey, type Day } from '../shared/day';
 import { pieceComment, scoreComment } from '../shared/text';
 import { tokenAt } from '../shared/words';
-import { ArrowIcon, CoverArt, FlameIcon, SkullIcon } from './ui';
-import art from './assets/matchbook.webp';
+import { ArrowIcon, FlameIcon, SkullIcon } from './ui';
+import { Matchbook, MatchbookRow } from './Matchbook';
 
 /** What the result screen needs to draw a run, counted or not. */
 export type RunView = {
@@ -108,6 +108,10 @@ type ResultProps = {
   onPractice: () => void;
   onWall: () => void;
   onGraveyard: () => void;
+  /** ghost replay of this run: the local tape right after a run, or the saved one for a returning player */
+  onReplay: (() => void) | null;
+  /** your matchbook collection, one cover per day played */
+  collection: CollectedBook[];
 };
 
 export const Result = (p: ResultProps) => {
@@ -174,16 +178,23 @@ export const Result = (p: ResultProps) => {
       </header>
       <div className="px-4 pt-4 sm:px-6">
         <p className="t-display text-[40px] leading-none">{p.practice ? 'Practice page.' : 'Your matchbook.'}</p>
-        {/* SLOT: the collectible "matchbook cover of the day" (survivor and burnt versions) replaces
-            this tinted art when it lands; keep the 3:2 frame and the stamp */}
-        <div className="matchbook-slot relative mt-3" data-slot="matchbook-cover">
-          <CoverArt src={art} bg={coverFor(day.dayKey).bg} weekday={day.weekday} className="h-full w-full" position="18% 62%" />
-          <span
-            className="t-type absolute bottom-2 left-2 rounded px-2 py-1 text-[12px] font-bold uppercase tracking-[0.06em]"
-            style={{ background: run.outcome === 'survived' ? 'var(--ink)' : 'var(--stamp)', color: 'var(--paper)' }}
-          >
-            No. {day.number} · {run.outcome === 'survived' ? 'survived' : 'burnt'}
-          </span>
+        {/* the collectible matchbook of the day: clean cover for survivors, charred for the rest */}
+        <div className="mt-3 flex items-start gap-4" data-slot="matchbook-cover">
+          <Matchbook dayKey={day.dayKey} outcome={run.outcome} width={128} label={false} tilt={-2} />
+          <div className="min-w-0 flex-1">
+            <p className="smallcaps" style={{ color: run.outcome === 'survived' ? 'var(--ink)' : 'var(--stamp)' }}>
+              No. {day.number} · {p.practice ? 'practice, not collected' : run.outcome === 'survived' ? 'still alive' : 'burnt'}
+            </p>
+            <p className="t-serif mt-1 text-[16px] italic leading-snug">{day.prompt}</p>
+            {p.collection.length > 0 && (
+              <>
+                <p className="smallcaps mt-3">
+                  Your collection · {p.collection.length} {p.collection.length === 1 ? 'book' : 'books'}
+                </p>
+                <MatchbookRow books={p.collection} />
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -197,6 +208,11 @@ export const Result = (p: ResultProps) => {
           </button>
           {primary.hint && <p className="muted mt-2 text-[15px]">{primary.hint}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
+            {p.onReplay && (
+              <button type="button" className="btn btn-ghost" onClick={p.onReplay}>
+                ▶ Watch your run
+              </button>
+            )}
             {!loggedOut && counted && !p.practice && counted.outcome !== 'survived' && counted.commented && (
               <button type="button" className="btn btn-ghost" onClick={() => (myComment ? openComment(myComment) : p.onComment('piece'))}>
                 {myComment ? 'View my comment' : 'Share another line'}

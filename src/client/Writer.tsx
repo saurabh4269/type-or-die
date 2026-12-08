@@ -19,8 +19,10 @@ import {
   type Dictionary,
 } from '../shared/words';
 import { MAX_TEXT } from '../shared/text';
-import { now, reducedMotion, vibrate } from './lib';
-import { clack, crackle, thock, thump, bell } from './sound';
+import { now, reducedMotion } from './lib';
+import * as sfx from './sfx';
+import { haptic } from './senses';
+import { CHAR_MS, charred, charSounds } from './burn';
 import { Matches } from './ui';
 import { diffOp, MAX_OPS, type ReplayOp } from '../shared/replay';
 
@@ -138,7 +140,6 @@ export const Writer = ({
   const phaseRef = useRef<Phase>('ready');
   const startAt = useRef(0);
   const lastInput = useRef(0);
-  const beats = useRef(0);
   // ghost-replay capture: one op per accepted input event (src/shared/replay.ts)
   const keysRef = useRef<ReplayOp[]>([]);
   const keysOverflow = useRef(false);
@@ -147,6 +148,7 @@ export const Writer = ({
   const rafRef = useRef(0);
   const scoreRef = useRef(0);
   const tickRef = useRef<() => void>(() => undefined);
+  const stopChar = useRef<() => void>(() => undefined);
 
   const finish = useCallback(
     (outcome: Outcome, seconds: number, fatalIndex: number | null) => {
@@ -161,12 +163,11 @@ export const Writer = ({
         if (outcome === 'survived') sheet.style.setProperty('--dread', '0');
       }
       if (outcome === 'silence') setLit(0);
-      if (outcome === 'survived') {
-        bell();
-        vibrate([20, 60, 20]);
-      } else {
-        thump();
-        vibrate(outcome === 'letter' ? 260 : [120, 80, 220]);
+      // the senses: a match flare and a warm chord, or the whoosh while the text chars away
+      if (outcome === 'survived') sfx.survive();
+      else {
+        sfx.burnDeath();
+        if (!reducedMotion()) stopChar.current = charSounds();
       }
       const end: RunEnd = {
         outcome,
@@ -175,7 +176,7 @@ export const Writer = ({
         fatalIndex,
         keys: keysOverflow.current ? null : keysRef.current,
       };
-      const wait = reducedMotion() ? 600 : outcome === 'survived' ? 900 : 720;
+      const wait = reducedMotion() ? 600 : outcome === 'survived' ? 1100 : CHAR_MS + 700;
       window.setTimeout(() => onEnd(end), wait);
     },
     [onEnd]
@@ -209,7 +210,7 @@ export const Writer = ({
     }
     const heads = Math.max(0, Math.min(5, FUSE_SECONDS - Math.floor(idle)));
     if (heads !== litRef.current) {
-      if (heads < litRef.current) crackle();
+      if (heads < litRef.current) sfx.matchStrike();
       litRef.current = heads;
       setLit(heads);
     }
@@ -220,14 +221,11 @@ export const Writer = ({
       if (hot && fuse.textContent !== msg) fuse.textContent = msg;
       sheetRef.current?.classList.toggle('idle', hot);
     }
-    // heartbeat haptics in the last 1.5 s of the fuse
-    const beat =
-      idle > FUSE_SECONDS - 1.5
-        ? Math.floor((idle - (FUSE_SECONDS - 1.5)) / 0.6) + 1
-        : 0;
-    if (beat > beats.current) {
-      beats.current = beat;
-      vibrate([30, 90, 30]);
+    // the pressure layer: heartbeat 60 -> 140 bpm, a 55 Hz drone opening up, a clock tick speeding up.
+    // Calling start() every frame also brings it back after an unmute or a return to the tab.
+    if (idle > 0.3) {
+      sfx.pressure.start();
+      sfx.pressure.update(idle);
     }
 
     if (left <= 0) return finish('survived', RUN_SECONDS, null);
@@ -247,7 +245,14 @@ export const Writer = ({
   useEffect(() => {
     tickRef.current = tick;
   }, [tick]);
-  useEffect(() => () => cancelAnimationFrame(rafRef.current), []);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(rafRef.current);
+      sfx.pressure.stop();
+      stopChar.current();
+    },
+    []
+  );
 
   // Hardcore: block deletions at the source where the browser lets us.
   useEffect(() => {
@@ -305,7 +310,6 @@ export const Writer = ({
     } else keysOverflow.current = true;
     lastOpAt.current = t;
     lastInput.current = t;
-    beats.current = 0;
     if (litRef.current !== 5) {
       litRef.current = 5;
       setLit(5);
@@ -319,7 +323,12 @@ export const Writer = ({
 
     valueRef.current = v;
     setText(v);
-    clack();
+    // the typewriter: row-pitched clack, space thunk, return + bell; also cuts the pressure layer
+    const op = keysRef.current[keysRef.current.length - 1];
+    // haptic: Android vibrate only. The engine's iOS/Safari fallback clicks a hidden <label><input switch>,
+    // which steals focus from this textarea after the first key (seen on Reddit in Safari, v0.0.22).
+    sfx.keyClack(op && op[3] ? op[3].slice(-1) : 'Backspace', { haptic: false });
+    if (typeof navigator.vibrate === 'function') haptic(6);
 
     // The rule: the banned letter anywhere on the page (typed, autocorrected, dictated) = death.
     const hit = findBanned(v, letter);
@@ -330,10 +339,7 @@ export const Writer = ({
     }
 
     const s = liveScore(v, dict);
-    if (s > scoreRef.current) {
-      thock();
-      setBump((b) => b + 1);
-    }
+    if (s > scoreRef.current) setBump((b) => b + 1);
     scoreRef.current = s;
     setScore(s);
 
@@ -356,21 +362,12 @@ export const Writer = ({
     phase === 'letter' || phase === 'silence' || phase === 'survived';
 
   // Death by banned letter: the page freezes at the fatal word, the fatal letter underlined.
+  // Death: the page freezes and chars away letter by letter, outward from the fatal letter
+  // (or back from the last letter when the writer went quiet).
   const frozen = useMemo(() => {
-    if (phase !== 'letter' || fatal === null) return null;
-    const tok = tokenAt(text, fatal);
-    const ws = tok ? tok.start : fatal;
-    const we = tok ? tok.end : fatal + 1;
-    return [
-      <span key="a" className="dim-rest">
-        {text.slice(0, ws)}
-      </span>,
-      <span key="w" className="w-ink" style={{ fontWeight: 700 }}>
-        {text.slice(ws, fatal)}
-        <span className="fatal-letter">{text[fatal]}</span>
-        {text.slice(fatal + 1, we)}
-      </span>,
-    ];
+    if (phase === 'letter' && fatal !== null) return charred(text, fatal, fatal);
+    if (phase === 'silence' && text.length) return charred(text, text.length - 1, null);
+    return null;
   }, [phase, fatal, text]);
 
   const mirror = frozen ?? inked(text, dict, hardcore ? fogBefore : 0, running);
@@ -487,7 +484,7 @@ export const Writer = ({
       )}
 
       {(phase === 'letter' || phase === 'silence') && (
-        <div className="flood" role="alert">
+        <div className="flood flood-slow" role="alert">
           <div>
             <p className="t-display text-[clamp(56px,17vw,120px)] leading-[0.88]">
               {phase === 'letter' ? `You typed a ${L}.` : 'You went quiet.'}

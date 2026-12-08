@@ -1,4 +1,6 @@
+import { createContext } from 'react';
 import { navigateTo } from '@devvit/web/client';
+import type { ReplaySource } from './Replay';
 import type { ErrorResponse } from '../shared/api';
 import { unpackDictionary, type Dictionary } from '../shared/words';
 import wordsUrl from '../shared/words.txt?url';
@@ -103,3 +105,6 @@ export const openComment = (permalink: string) => {
     window.open(url, '_blank', 'noopener');
   }
 };
+
+/** Opens the ghost replay player (provided by game.tsx). */
+export const ReplayContext = createContext<(src: ReplaySource) => void>(() => undefined);
