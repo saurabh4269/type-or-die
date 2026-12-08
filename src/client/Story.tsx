@@ -64,7 +64,16 @@ export const Story = (p: {
   else if (official && died) cta = p.counted!.commented && myComment ? { label: 'View my comment', act: () => openComment(myComment) } : { label: 'Share your famous last words', act: p.onShare };
   else if (official && !died) cta = { label: p.counted!.pinned ? 'Pinned to the Wall' : 'Pin it to the Wall', act: p.onPin };
 
-  const rank = !p.username ? 'not saved' : p.practice ? 'practice' : p.counted ? (p.counted.of <= 1 ? 'first today' : `#${p.counted.rank} of ${p.counted.of}`) : '…';
+  // the third number: rank today, or a dash with the reason
+  const rank: [string, string] = !p.username
+    ? ['–', 'not saved']
+    : p.practice
+      ? ['–', 'practice']
+      : p.counted
+        ? p.counted.of <= 1
+          ? ['#1', 'first today']
+          : [`#${p.counted.rank}`, `of ${p.counted.of} today`]
+        : ['…', 'today'];
 
   const cards = [
     // 1. the moment
@@ -94,7 +103,7 @@ export const Story = (p: {
         {[
           [died ? fmtClock(run.seconds) : '1:00', died ? 'on the clock' : 'all of it'],
           [String(run.score), run.score === 1 ? 'real word' : 'real words'],
-          [rank.split(' ')[0]!, rank.split(' ').slice(1).join(' ') || 'today'],
+          rank,
         ].map(([big, small]) => (
           <div key={small}>
             <p className="t-display text-[52px] leading-none">{big}</p>
