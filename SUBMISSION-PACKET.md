@@ -124,28 +124,28 @@ Milestones (from `git log`; the full history is in the repo):
 
 | Time | Commit | What |
 |---|---|---|
-| 2026-12-08 08:29 IST | `233b1cb` | Scaffold tongue-tied from devvit template (via upvote-grid) |
-| 2026-12-08 08:37 IST | `67e5f9b` | Server: verified runs, wall, graveyard, pinned comment, daily content, ENABLE dictionary |
-| 2026-12-08 08:50 IST | `d12e5f4` | Client: writer with fuse/crumble/burn, result, wall, graveyard, comment sheet, splash; mock harness |
-| 2026-12-08 08:55 IST | `b0b49af` | devvit init: registered type-or-die |
-| 2026-12-08 10:01 IST | `9f2e699` | Fix past-day copy, comment placeholder, survived stamp overlap; real Reddit screenshots; verification notes |
-| 2026-12-08 15:49 IST | `be14107` | Inline fallback when expanded mode doesn't open; rejected runs say 'Not counted' without retry |
-| 2026-12-08 16:02 IST | `27dded6` | Public demo subreddit r/TypeOrDieGame: URLs, real screenshots, verification notes |
-| 2026-12-08 20:19 IST | `024ea98` | Matchbook redesign: top-row HUD, idle-dread fuse, giant banned letter feed card, outcome result cards, pin preview |
-| 2026-12-08 20:34 IST | `3b9bb72` | Play screen redesign 2: top sliver + quiet NO V row, idle-only fuse, grey fade + red vignette dread, red flood on failure, Today's writers rows |
-| 2026-12-08 20:50 IST | `28ac43d` | Every day looks like a new day (v0.0.12) |
-| 2026-12-08 21:19 IST | `b57737b` | Soft keyboard hardening: inputMode text, re-check on composition end, HUD follows the visual viewport (v0.0.16) |
-| 2026-12-08 21:30 IST | `3cd4bdf` | Inner screens: start screen is the letter + prompt + one line with a Hardcore switch; four tap-through story cards after a run (moment, numbers, commu… |
-| 2026-12-08 22:02 IST | `943e560` | Senses pass, ghost replays, matchbook collection (v0.0.23) |
-| 2026-12-08 22:18 IST | `23a9430` | iPhone (iOS 27 simulator, WebKit) checks: 60 s typing with no lost keys, pressure to flood, survivor matchbook |
-| 2026-12-08 22:40 IST | `f829cc6` | Judge round 2 fixes (v0.0.26): real-calendar strip on archive pages, official result stays primary after practice, hide empty yesterday cards, empty W… |
-| 2026-12-08 23:01 IST | `027a0a5` | Final Devpost (NES-manual + comic style): how-to-play and know-your-screen pages, FIG. 2/3 from real Reddit v0.0.26, comics; community icon and banner… |
-| 2026-12-08 23:14 IST | `c694f15` | Judge round 3 fixes (v0.0.27): CTA on every death card (practice: Practice again), practice vs official on story cards, honest Graveyard pile caption,… |
-| 2026-12-08 23:24 IST | `14e3195` | Subreddit branding live: burning-match icon, matchbook banners (desktop 2144x256, mobile 1280x384), sidebar with how-to-play + 'New page daily at 00:0… |
-| 2026-12-08 23:26 IST | `cdf72ba` | Judge round 3, coordinator list (v0.0.28): bigger matchbook and huge last-words quote on story slide 1, share official last words from a practice deat… |
-| 2026-12-08 23:38 IST | `b0df328` | v0.0.29: Wall CTA box at the top whenever you can still write (also on an empty Wall); subreddit theme charcoal + stamp red; Reddit v0.0.28 shots (rea… |
-| 2026-12-09 00:38 IST | `0549272` | v0.0.30 (judge round 4): practice death slide gets 'Comment these last words' (preview first, posts only on tap; never marks the official run shared);… |
-| 2026-12-09 00:48 IST | `2103757` | v0.0.31: story slide 2 names runs in the same 5-second bucket instead of claiming 'longer than 0', and compares a practice to your own official run ex… |
+| 2026-12-08 08:29 IST | `92a2c00` | Scaffold tongue-tied from devvit template (via upvote-grid) |
+| 2026-12-08 08:37 IST | `5ccc8c3` | Server: verified runs, wall, graveyard, pinned comment, daily content, ENABLE dictionary |
+| 2026-12-08 08:50 IST | `b636b20` | Client: writer with fuse/crumble/burn, result, wall, graveyard, comment sheet, splash; mock harness |
+| 2026-12-08 08:55 IST | `64ec687` | devvit init: registered type-or-die |
+| 2026-12-08 10:01 IST | `aa69599` | Fix past-day copy, comment placeholder, survived stamp overlap; real Reddit screenshots; verification notes |
+| 2026-12-08 15:49 IST | `e41bf39` | Inline fallback when expanded mode doesn't open; rejected runs say 'Not counted' without retry |
+| 2026-12-08 16:02 IST | `36482af` | Public demo subreddit r/TypeOrDieGame: URLs, real screenshots, verification notes |
+| 2026-12-08 20:19 IST | `c42273a` | Matchbook redesign: top-row HUD, idle-dread fuse, giant banned letter feed card, outcome result cards, pin preview |
+| 2026-12-08 20:34 IST | `0928844` | Play screen redesign 2: top sliver + quiet NO V row, idle-only fuse, grey fade + red vignette dread, red flood on failure, Today's writers rows |
+| 2026-12-08 20:50 IST | `fb43ea9` | Every day looks like a new day (v0.0.12) |
+| 2026-12-08 21:19 IST | `ef02355` | Soft keyboard hardening: inputMode text, re-check on composition end, HUD follows the visual viewport (v0.0.16) |
+| 2026-12-08 21:30 IST | `b665e31` | Inner screens: start screen is the letter + prompt + one line with a Hardcore switch; four tap-through story cards after a run (moment, numbers, commu… |
+| 2026-12-08 22:02 IST | `9823060` | Senses pass, ghost replays, matchbook collection (v0.0.23) |
+| 2026-12-08 22:18 IST | `9ce21f8` | iPhone (iOS 27 simulator, WebKit) checks: 60 s typing with no lost keys, pressure to flood, survivor matchbook |
+| 2026-12-08 22:40 IST | `8bd7068` | Judge round 2 fixes (v0.0.26): real-calendar strip on archive pages, official result stays primary after practice, hide empty yesterday cards, empty W… |
+| 2026-12-08 23:01 IST | `a5c3241` | Final Devpost (NES-manual + comic style): how-to-play and know-your-screen pages, FIG. 2/3 from real Reddit v0.0.26, comics; community icon and banner… |
+| 2026-12-08 23:14 IST | `f93da43` | Judge round 3 fixes (v0.0.27): CTA on every death card (practice: Practice again), practice vs official on story cards, honest Graveyard pile caption,… |
+| 2026-12-08 23:24 IST | `7c36bf3` | Subreddit branding live: burning-match icon, matchbook banners (desktop 2144x256, mobile 1280x384), sidebar with how-to-play + 'New page daily at 00:0… |
+| 2026-12-08 23:26 IST | `4bd83e3` | Judge round 3, coordinator list (v0.0.28): bigger matchbook and huge last-words quote on story slide 1, share official last words from a practice deat… |
+| 2026-12-08 23:38 IST | `1ea64f9` | v0.0.29: Wall CTA box at the top whenever you can still write (also on an empty Wall); subreddit theme charcoal + stamp red; Reddit v0.0.28 shots (rea… |
+| 2026-12-09 00:38 IST | `6465238` | v0.0.30 (judge round 4): practice death slide gets 'Comment these last words' (preview first, posts only on tap; never marks the official run shared);… |
+| 2026-12-09 00:48 IST | `bd63b0d` | v0.0.31: story slide 2 names runs in the same 5-second bucket instead of claiming 'longer than 0', and compares a practice to your own official run ex… |
 
 Short version for the Devpost field:
 > Built from scratch during the hackathon (Dec 8–9, 2026), starting from the official Devvit React template. Morning: the server-verified writing engine, scoring with a 173k-word public-domain dictionary, and the Wall and Graveyard. Afternoon: the public demo subreddit. Evening: the matchbook redesign, daily variety, and an inline fallback when expanded mode won't open. Night: sound, ghost replays, the matchbook collection, iPhone checks, and four rounds of fixes from cold reviews. The app went through 31 versions, and from v0.0.9 on each was checked on real Reddit.
