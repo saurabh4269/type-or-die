@@ -41,8 +41,9 @@ devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wo
 
 ## Links
 - App listing: https://developers.reddit.com/apps/type-or-die
-- Subreddit: https://www.reddit.com/r/type_or_die_dev/
-- Demo post: https://www.reddit.com/r/type_or_die_dev/comments/1yfmxhg/
+- Subreddit: https://www.reddit.com/r/TypeOrDieGame/
+- Demo post: https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
+- Yesterday's page: https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/
 - Code: games/tongue-tied (public repository link pending approval)
 
 ## AI assistance

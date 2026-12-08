@@ -6,32 +6,32 @@
 A daily writing-survival game that lives inside a Reddit post, built on Reddit's Developer Platform (Devvit Web) for the *Reddit's Game of the Day* hackathon. App name: `type-or-die`. Code name and folder: `tongue-tied`.
 
 - App listing: https://developers.reddit.com/apps/type-or-die
-- Demo subreddit: r/type_or_die_dev
-- Demo post (today's page): https://www.reddit.com/r/type_or_die_dev/comments/1yfmxhg/
-- Yesterday's page (archive demo): https://www.reddit.com/r/type_or_die_dev/comments/1yfn080/
+- Demo subreddit (public): https://www.reddit.com/r/TypeOrDieGame/
+- Demo post (today's page, No. 8, no V): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
+- Yesterday's page (No. 7, no Q): https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/
+- Development subreddit (playtests): r/type_or_die_dev
 
 ## Screenshots
-Every screenshot is from the real app on Reddit in Safari, showing real runs. Nothing is mocked.
+Every screenshot is from the real app on Reddit in Safari, showing real runs by the one account that has played so far (u/saurabh42). Nothing is mocked. Crops remove only the browser and account chrome.
 
-| Feed card (desktop) | Feed card (390 px) | Writing (390 px) |
-|---|---|---|
-| ![feed card](media/feed-card-desktop.png) | ![feed card mobile](media/feed-card-mobile.png) | ![writing](media/writing-mobile.png) |
-
-| Survived (practice run, 390 px) | You stopped (390 px) | Graveyard (390 px) | Comment preview (desktop) |
+| Feed card, desktop (r/TypeOrDieGame) | Typed the V (desktop) | Comment consent (desktop) | Graveyard (desktop, N = 1) |
 |---|---|---|---|
-| ![survived](media/survived-mobile.png) | ![famous last words](media/famous-last-words-mobile.png) | ![graveyard](media/graveyard-mobile.png) | ![comment preview](media/comment-preview-desktop.png) |
+| ![feed card](media/typeordie-desktop-splash-20261208.png) | ![typed a V](media/typeordie-desktop-death-v-20261208.png) | ![comment preview](media/typeordie-desktop-comment-consent-20261208.png) | ![graveyard](media/typeordie-desktop-graveyard-20261208.png) |
 
-## Verified on Reddit (Dec 8, 2026, Safari)
-- **Desktop:**
-  - Real run on No. 8 (no V): stopped at 0:42 with 73 words; the server log records `finish … silence 73w 42.8s`.
-  - Wall and Graveyard tabs work.
-  - **Comment my score** shows a preview, then posts a reply under the pinned comment as the player.
-- **Yesterday's page** (No. 7, no Q): real run, stopped at 0:52 with 99 words. It is scored on that day's board.
-- **390×844:**
-  - The feed card fits with no scrolling.
-  - The result screen and Graveyard work.
-  - A practice run **survived 60 s** (typeset card with the SURVIVED stamp). Practice runs don't touch the board.
-- Every number shown in the screenshots comes from these runs.
+| Feed card, past day (390 px) | Survived (390 px) | Pinned to the Wall (390 px) |
+|---|---|---|
+| ![feed card 390](media/typeordie-390-splash-20261208.png) | ![survived](media/typeordie-390-survived-20261208.png) | ![wall](media/typeordie-390-wall-20261208.png) |
+
+Earlier shots from the development subreddit are kept in `media/` and `media/raw/`.
+
+## Verified on Reddit (Dec 8, 2026, Safari, version 0.0.9)
+All runs are real and typed at human speed. One account has played, so every board shows a sample of one, and the game labels it that way ("You're the first writer today", "N = 1").
+- **r/TypeOrDieGame, desktop, No. 8 (no V):** typed "leaving" at 0:13 after 27 words. The run is counted and shows the TYPED A V card. **Share famous last words** showed the exact comment text, posted nothing until Post was tapped, then posted it as the player. The Graveyard shows "leav", killed 1.
+- **r/TypeOrDieGame, 390×844, No. 7 (no Q):** survived 60 s with 93 words, then **Pin it to the Wall**. The Wall shows the piece with byline and count. Past-page copy reads "This page's twist" and "first writer on this page".
+- **Anti-cheat:** an automated run that typed about 40 characters per second was rejected by the server ("Too fast to be typed"). The client now says "Not counted" for that case and offers no retry.
+- **Daily post:** installing creates today's post with the app's pinned comment and stickies it. The upgrade trigger created yesterday's archive page once.
+- **r/type_or_die_dev (playtest):** desktop run stopped at 0:42 with 73 words, a past-day run with 99 words, and a 390 px practice run that survived.
+- **Found and fixed on Reddit:** on a heavily loaded desktop Safari, the expanded view took 10+ s to open, or did not open at all, after **Start typing**. If nothing opens within 6 s, the button now changes to "Not opening? Play right here" and runs the game inside the post. If `requestExpandedMode` throws, the game opens inline straight away, as the Devvit docs recommend.
 
 ## How to play
 1. Open today's **Type or Die No. N** post. The feed card shows the rule, today's banned letter in a red stamp, the prompt (e.g. *"Convince a pigeon to move out of your way."*), this week's letters, and real stats from today's writers.
