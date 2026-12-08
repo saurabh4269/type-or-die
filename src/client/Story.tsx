@@ -108,12 +108,24 @@ export const Story = (p: {
     // runs that ended strictly before you (for a survivor: every death)
     const before = died ? bars.slice(0, mine).reduce((a, b) => a + b, 0) : n - bars[12]!;
     const others = p.practice ? n : n - 1;
+    // runs in your own 5-second bucket can't be ordered from the chart, so they're named separately
+    const same = Math.max(0, bars[mine]! - (p.practice ? 0 : 1));
+    const pages = (k: number) => `${k} ${p.practice ? 'official' : 'other'} ${k === 1 ? 'page' : 'pages'}`;
     const line =
       others <= 0
         ? 'Yours is the only official page so far today.'
-        : `You lasted longer than ${before} of ${others} ${p.practice ? 'official' : 'other'} ${others === 1 ? 'page' : 'pages'} today${
-            others >= 5 ? ` (${Math.round((100 * before) / others)}%)` : ''
-          }.`;
+        : p.practice && p.counted && others === 1
+          ? // a sample of one: compare against your own official run exactly
+            p.counted.outcome === 'survived'
+            ? `Your official page survived the full minute.`
+            : !died || run.seconds > p.counted.seconds
+              ? `This practice outlasted your official page (${fmtClock(p.counted.seconds)}).`
+              : run.seconds === p.counted.seconds
+                ? `Same time as your official page (${fmtClock(p.counted.seconds)}).`
+                : `Your official page lasted longer (${fmtClock(p.counted.seconds)}).`
+          : same > 0 && died
+            ? `${before} of ${pages(others)} ended before yours; ${same} more went down in the same 5 seconds.`
+            : `You lasted longer than ${before} of ${pages(others)} today${others >= 5 ? ` (${Math.round((100 * before) / others)}%)` : ''}.`;
     return { bars, n, mine, max: Math.max(1, ...bars), line };
   })();
   const lastLine = run.lastWords.text.trim();
