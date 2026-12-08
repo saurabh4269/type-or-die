@@ -84,7 +84,7 @@ All of it was written on 2026-12-08, during the submission period, starting from
 - **Morning:** the server and the writing engine.
 - **Afternoon:** the public demo subreddit.
 - **Evening:** the matchbook redesign, daily variety and two review rounds (v0.0.9 to v0.0.16).
-- **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and a round of fixes from a cold review (v0.0.26, 22:40 IST).
+- **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and two rounds of fixes from cold reviews (v0.0.26 at 22:40 IST, v0.0.27 at 23:14 IST).
 
 We uploaded every version and checked it on real Reddit. See the README for the timeline.
 
