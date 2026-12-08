@@ -12,19 +12,27 @@ A daily writing-survival game that lives inside a Reddit post, built on Reddit's
 - Development subreddit (playtests): r/type_or_die_dev
 
 ## Screenshots
-Every screenshot is from the real app on Reddit in Safari, showing real runs by the one account that has played so far (u/saurabh42). Nothing is mocked. Crops remove only the browser and account chrome.
+Every screenshot is from the real app on Reddit in Safari, showing real runs by the one account that has played so far (u/saurabh42). Nothing is mocked. Crops remove only the browser and account chrome. Current design: **Matchbook** (v0.0.10).
 
-| Feed card, desktop (r/TypeOrDieGame) | Typed the V (desktop) | Comment consent (desktop) | Graveyard (desktop, N = 1) |
+| Feed card (desktop) | Feed card (390 px) | Writing, 3 s of silence (390 px) | Typed the V (390 px) |
 |---|---|---|---|
-| ![feed card](media/typeordie-desktop-splash-20261208.png) | ![typed a V](media/typeordie-desktop-death-v-20261208.png) | ![comment preview](media/typeordie-desktop-comment-consent-20261208.png) | ![graveyard](media/typeordie-desktop-graveyard-20261208.png) |
+| ![feed](media/typeordie-desktop-feed-20261208-matchbook.png) | ![feed 390](media/typeordie-390-feed-20261208-matchbook.png) | ![dread](media/typeordie-390-dread-20261208-matchbook.png) | ![typed V](media/typeordie-390-letter-card-20261208-matchbook.png) |
 
-| Feed card, past day (390 px) | Survived (390 px) | Pinned to the Wall (390 px) | Coming back (390 px, v0.0.9) |
+| Went quiet | Survived (practice) | Comment preview (390 px) | Graveyard (N = 1) |
 |---|---|---|---|
-| ![feed card 390](media/typeordie-390-splash-20261208.png) | ![survived](media/typeordie-390-survived-20261208.png) | ![wall](media/typeordie-390-wall-20261208.png) | ![returning](media/typeordie-390-splash-returning-20261208.png) |
+| ![silence](media/typeordie-desktop-silence-20261208-matchbook.png) | ![survived](media/typeordie-desktop-survived-20261208-matchbook.png) | ![comment](media/typeordie-390-comment-consent-20261208-matchbook.png) | ![graveyard](media/typeordie-desktop-graveyard-20261208-matchbook.png) |
 
-Earlier shots from the development subreddit are kept in `media/` and `media/raw/`.
+The earlier "typewriter" design (v0.0.9) is kept for comparison in `media/typeordie-*-20261208.png`, `media/raw/` and the other `media/*.png` files.
 
-## Verified on Reddit (Dec 8, 2026, Safari, version 0.0.9)
+## Verified on Reddit (Dec 8, 2026, Safari)
+**Version 0.0.10, Matchbook redesign, r/TypeOrDieGame.** Desktop window plus a 400 px-wide window (Reddit's phone layout):
+- The feed card shows the giant banned letter, the prompt, the one-line rule, the player's real result ("You died on "leav" at 0:13 · 27 words") and one button.
+- The counted run reopens as the TYPED V card with the V underlined in "leav", "Typed V at 0:13." and "27 unique words".
+- Practice runs: idle dread (text blurred and red, 3 of 5 matches burnt, "2s before the page burns") and "Went quiet at 0:06." Typing "mo" then "v" showed TYPED V in the fuse row and froze the page with the V underlined. A first survival attempt died at 0:21 because our own test text contained "leaves"; the game caught it. A clean 60-second run then showed "Survived. 60 seconds without V."
+- The Wall, the Graveyard (real N = 1) and the comment preview sheet were opened and cancelled at 390 px. Nothing was posted.
+- Stray keys typed after a run ended no longer scroll the result page.
+
+**Version 0.0.9** (previous design):
 All runs are real and typed at human speed. One account has played, so every board shows a sample of one, and the game labels it that way ("You're the first writer today", "N = 1").
 - **r/TypeOrDieGame, desktop, No. 8 (no V):** typed "leaving" at 0:13 after 27 words. The run is counted and shows the TYPED A V card. **Share famous last words** showed the exact comment text, posted nothing until Post was tapped, then posted it as the player. The Graveyard shows "leav", killed 1.
 - **r/TypeOrDieGame, 390×844, No. 7 (no Q):** survived 60 s with 93 words, then **Pin it to the Wall**. The Wall shows the piece with byline and count. Past-page copy reads "first writer on this page"; after the 0.0.8 fix the card reads "This page's twist" and, for a returning player, "You: 93 words, survived · 1 wrote · 100% survived" (checked on 0.0.9).
