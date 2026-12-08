@@ -88,7 +88,7 @@ All of it was written on 2026-12-08 and the early hours of 2026-12-09 (IST), dur
 - **Afternoon:** the public demo subreddit.
 - **Evening:** the matchbook redesign, daily variety and two review rounds (v0.0.9 to v0.0.16).
 - **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and two rounds of fixes from cold reviews (v0.0.26 at 22:40 IST, v0.0.27 at 23:14 IST), then a third: a bigger matchbook and last-words quote on the first story card (v0.0.28, 23:26 IST) and a "Start typing" call to action at the top of the Wall (v0.0.29, 23:38 IST). The subreddit got its burning-match icon, matchbook banners and charcoal-and-red colours the same hour. A fourth review round added sharing from practice deaths, a readable 3-2-1 quiet warning and fuller story cards (v0.0.30–0.0.31, Dec 9, 00:55 IST), and then we closed the build.
-- **After the build closed (Dec 9):** a typed-by-hand check, so pasted, dictated or scripted pages don't count (v0.0.32–0.0.34, 01:53 IST), and the winner writes the prompt: each page's top writer writes the prompt for the day after next (v0.0.35–0.0.36, 02:18 IST). The live version is v0.0.36, the 36th upload.
+- **After the build closed (Dec 9):** a typed-by-hand check, so pasted, dictated or scripted pages don't count (v0.0.32–0.0.34, 01:53 IST), and the winner writes the prompt: each page's top writer writes the prompt for the day after next (v0.0.35–0.0.36, 02:18 IST). The live version is v0.0.36 (36 numbered versions; Devvit also counts playtest builds).
 
 We uploaded every version and checked it on real Reddit. See the README for the timeline.
 
