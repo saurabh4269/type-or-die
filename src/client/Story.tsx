@@ -106,7 +106,7 @@ export const Story = (p: {
       </p>
       {lastLine && (
         <div className="charred mt-6">
-          <p className={`quote ${len < 40 ? 'text-[26px]' : len < 90 ? 'text-[21px]' : 'text-[18px]'}`}>
+          <p className={`quote ${len < 40 ? 'text-[34px]' : len < 90 ? 'text-[27px]' : 'text-[21px]'}`}>
             <LastWords run={run} />
           </p>
         </div>
@@ -114,7 +114,7 @@ export const Story = (p: {
       <p className="smallcaps mt-3">{died ? 'Your famous last words' : 'Your closing line'}</p>
       {p.practice && p.counted && (
         <div className="mt-6 flex items-center gap-4">
-          <Matchbook dayKey={day.dayKey} outcome={p.counted.outcome} width={84} label={false} tilt={-3} />
+          <Matchbook dayKey={day.dayKey} outcome={p.counted.outcome} width={120} label={false} tilt={-3} />
           <p className="t-type text-[14px] leading-snug">
             Your official run: <b>{p.counted.score} words</b>
             <br />
@@ -126,8 +126,8 @@ export const Story = (p: {
       )}
       {official && (
         <div className="mt-6 flex items-center gap-4">
-          <Matchbook dayKey={day.dayKey} outcome={run.outcome} width={104} label={false} tilt={-3} />
-          <p className="t-display text-[26px] leading-tight">
+          <Matchbook dayKey={day.dayKey} outcome={run.outcome} width={150} label={false} tilt={-3} />
+          <p className="t-display text-[30px] leading-tight">
             Matchbook No. {day.number}
             <br />
             <span style={{ color: died ? 'var(--stamp)' : 'var(--ink)' }}>{died ? 'burnt.' : 'still alive.'}</span>
@@ -252,6 +252,11 @@ export const Story = (p: {
             <ArrowIcon />
           </button>
         ) : null}
+        {i === 0 && died && p.practice && p.counted && p.counted.outcome !== 'survived' && !p.counted.commented && (
+          <button type="button" className="btn w-full" onClick={p.onShare}>
+            Share your official last words
+          </button>
+        )}
         <button type="button" className="t-type self-center py-2 text-[13px] muted" style={{ background: 'none', border: 0 }} onClick={next}>
           {i < 3 ? 'Tap for next →' : 'See summary →'}
         </button>

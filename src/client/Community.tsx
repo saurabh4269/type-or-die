@@ -341,6 +341,14 @@ export const Wall = ({
           </div>
         </div>
       )}
+      {data && data.pieces.length > 0 && canWrite && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded border border-dashed px-3 py-2" style={{ borderColor: 'var(--stamp)' }}>
+          <p className="t-type text-[13px]">Survive 60 seconds to pin yours.</p>
+          <button type="button" className="btn btn-stamp shrink-0" onClick={onWrite}>
+            Start typing →
+          </button>
+        </div>
+      )}
       <div className="flex flex-col gap-3">
         {data?.pieces.map((p) => (
           <PieceCard key={p.id} piece={p} loggedIn={loggedIn} isMod={isMod} at={at} onChange={(np) => update(p.id, np)} />
