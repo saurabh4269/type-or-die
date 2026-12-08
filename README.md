@@ -39,9 +39,11 @@ Type or Die is a daily writing game that lives inside a Reddit post. Every day t
 |---|---|---|
 | ![replay](media/5-ghost-replay.png) | ![wall](media/6-wall.png) | ![tombstone](media/7-graveyard-tombstone.png) |
 
-Where each one comes from (v0.0.23–0.0.24, 390–400 px):
-- **1, 2, 3, 5, 6, 7: real Reddit in Safari.** 2, 3 and 5 are a practice run by the one account that has played so far (u/saurabh42). It typed a sentence, paused for 3 s while the matches burned, then typed the V. Shot 5 is the ghost replay of that same run, re-typed with its real timing. Shot 7 is that account's real counted death on "leav".
-- **4: the local test server** (`tools/mock-api.mjs`), because no real run has survived on Reddit since the matchbooks shipped. The page text in it is a scripted test run.
+All seven are **real Reddit in Safari, app v0.0.29, 390–400 px window, taken 2026-12-09 00:05–00:25 IST.** The only account that has played is u/saurabh42, so every board is a sample of one and says so.
+- **1, 6, 7:** page No. 8 (no V): the feed card with that player's real counted death on "leav", the Wall with its "Start typing" box, and the Graveyard tombstone for "leav".
+- **2, 3, 5:** a practice run on No. 8. It typed a V-free sentence and then stopped: 2 is the pressure at "2s until the page burns", 3 is the flood when the page burns, and 5 is the ghost replay of that run at its real timing ("▶ Watch it").
+- **4:** page No. 7 (no Q), where that player's counted run survived 60 seconds with 93 words: "Your matchbook", stamped STILL ALIVE.
+- All seven side by side: `media/typeordie-contact-sheet-reddit-v0029-final-390-20261209-0025.png`.
 - Today's pages and the next seven each have their own cover (FLUX.2-pro): `media/typeordie-matchbook-covers-no6-15-20261208-2205-senses.png`. A day without its own art falls back to a lone-match cover with the real day number: `media/typeordie-390-local-generic-cover-fallback-20261208-2215.png`.
 - The full senses and replay flow on the local server (pause, char-away, flood, replay, Wall Replay button): `media/typeordie-contact-sheet-local-20261208-2205-senses.png`.
 
