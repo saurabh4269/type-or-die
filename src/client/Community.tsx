@@ -310,6 +310,14 @@ export const Wall = ({
         </div>
         )}
       </header>
+      {data && canWrite && (
+        <div className="mb-3 flex items-center justify-between gap-3 rounded border border-dashed px-3 py-2" style={{ borderColor: 'var(--stamp)' }}>
+          <p className="t-type text-[13px]">{data.pieces.length ? 'Survive 60 seconds to pin yours.' : 'Nobody has survived yet. Be the first.'}</p>
+          <button type="button" className="btn btn-stamp shrink-0" onClick={onWrite}>
+            Start typing →
+          </button>
+        </div>
+      )}
       {data && data.pieces.length < 2 && (
         <div className="mb-3 flex flex-col gap-3">
           {yesterday}
@@ -332,21 +340,7 @@ export const Wall = ({
           </svg>
           <div>
             <p className="t-display text-[24px] leading-tight">No pages pinned yet.</p>
-            <p className="t-type mt-1 text-[13px] muted">Survive 60 seconds to be the first page pinned here.</p>
-            {canWrite && (
-              <button type="button" className="btn btn-stamp mt-3" onClick={onWrite}>
-                Start typing →
-              </button>
-            )}
           </div>
-        </div>
-      )}
-      {data && data.pieces.length > 0 && canWrite && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded border border-dashed px-3 py-2" style={{ borderColor: 'var(--stamp)' }}>
-          <p className="t-type text-[13px]">Survive 60 seconds to pin yours.</p>
-          <button type="button" className="btn btn-stamp shrink-0" onClick={onWrite}>
-            Start typing →
-          </button>
         </div>
       )}
       <div className="flex flex-col gap-3">
