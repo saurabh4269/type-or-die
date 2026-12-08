@@ -305,7 +305,7 @@ export const App = () => {
         <BannedStamp letter={day.letter} size={80} slam rot={-9} style={{ flex: 'none' }} />
         <div className="min-w-0">
           <p className="smallcaps" style={{ color: 'var(--stamp)' }}>
-            Today’s twist
+            {init && !init.isToday ? 'This page’s twist' : 'Today’s twist'}
           </p>
           <p className="text-[16px] font-bold leading-tight">No letter {L}. Type one and you’re out.</p>
           <p className="t-type mt-2 text-[16px] leading-snug">Prompt: “{day.prompt}”</p>
@@ -330,7 +330,7 @@ export const App = () => {
   const below = (
     <div className="flex flex-col gap-4">
       <p className="text-[15px] leading-snug">
-        Every real word scores. Mashing keys scores nothing. Your first run today counts for the board.
+        Every real word scores. Mashing keys scores nothing. Your first run on this page counts for the board.
       </p>
       <label className="flex cursor-pointer items-start gap-3 text-[14px]">
         <input
@@ -448,13 +448,13 @@ export const App = () => {
 
         {tab === 'wall' && (
           <div className="mx-auto flex max-w-[720px] flex-col gap-4">
-            <Wall loggedIn={Boolean(username)} isMod={init?.isMod ?? false} at={at} letter={day.letter} />
+            <Wall loggedIn={Boolean(username)} isMod={init?.isMod ?? false} at={at} letter={day.letter} isToday={init?.isToday ?? true} />
             {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
           </div>
         )}
         {tab === 'graveyard' && (
           <div className="mx-auto flex max-w-[720px] flex-col gap-4">
-            <Graveyard letter={day.letter} />
+            <Graveyard letter={day.letter} isToday={init?.isToday ?? true} />
             {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
           </div>
         )}

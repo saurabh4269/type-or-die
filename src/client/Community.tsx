@@ -157,7 +157,19 @@ const PieceCard = ({
   );
 };
 
-export const Wall = ({ loggedIn, isMod, at, letter }: { loggedIn: boolean; isMod: boolean; at: number; letter: string }) => {
+export const Wall = ({
+  loggedIn,
+  isMod,
+  at,
+  letter,
+  isToday,
+}: {
+  loggedIn: boolean;
+  isMod: boolean;
+  at: number;
+  letter: string;
+  isToday: boolean;
+}) => {
   const [sort, setSort] = useState<'hearts' | 'new'>('hearts');
   const [data, setData] = useState<WallResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -185,7 +197,7 @@ export const Wall = ({ loggedIn, isMod, at, letter }: { loggedIn: boolean; isMod
             The Wall
           </h2>
           <p className="mt-1 text-[13px]" style={{ color: 'rgba(244,236,220,.7)' }}>
-            Today’s survivors. Sixty seconds each, not one {letter.toUpperCase()}.
+            {isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Sixty seconds each, not one {letter.toUpperCase()}.
           </p>
         </div>
         <div className="flex gap-1 text-[13px]" role="tablist" aria-label="Sort">
@@ -231,7 +243,7 @@ export const Wall = ({ loggedIn, isMod, at, letter }: { loggedIn: boolean; isMod
 
 const BUCKET_LABELS = ['0', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'];
 
-export const Graveyard = ({ letter }: { letter: string }) => {
+export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolean }) => {
   const [data, setData] = useState<GraveyardResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
@@ -249,7 +261,7 @@ export const Graveyard = ({ letter }: { letter: string }) => {
         The Graveyard
       </h2>
       <p className="mt-1 text-[13px]" style={{ color: 'rgba(244,236,220,.7)' }}>
-        The words that killed us today. Every number here is a real run.
+        The words that killed us {isToday ? 'today' : 'on this page'}. Every number here is a real run.
       </p>
       {error && <p style={{ color: 'var(--paper)' }}>{error}</p>}
       {!data && !error && (

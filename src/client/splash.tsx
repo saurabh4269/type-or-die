@@ -99,7 +99,7 @@ export const Splash = () => {
           <BannedStamp letter={day.letter} size={84} slam rot={-9} style={{ flex: 'none' }} />
           <div className="min-w-0">
             <p className="smallcaps" style={{ color: 'var(--stamp)' }}>
-              Today’s twist
+              {dayKey === todayKey() ? 'Today’s twist' : 'This page’s twist'}
             </p>
             <p className="text-[15px] font-bold leading-tight">
               No letter {L}. Type one and you’re out.
