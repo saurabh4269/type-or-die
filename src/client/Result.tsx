@@ -170,9 +170,14 @@ export const Result = (p: ResultProps) => {
       if (counted.pinned) return { label: 'See it on the Wall', act: p.onWall, hint: null };
       return { label: 'Pin it to the Wall', act: () => setPreviewPin(true), hint: 'You’ll see it before it goes up.' };
     }
-    if (!counted.commented)
-      return { label: 'Share famous last words', act: () => p.onComment('piece'), hint: 'Preview your comment before posting.' };
-    return { label: 'Visit the Graveyard', act: p.onGraveyard, hint: null };
+    // deaths always lead with sharing: comments are where the subreddit sees the community
+    return {
+      label: 'Share your famous last words',
+      act: () => p.onComment('piece'),
+      hint: counted.commented
+        ? 'You already shared once. Another line goes in as a new comment, after a preview.'
+        : 'Preview your comment before posting.',
+    };
   })();
 
   return (
@@ -259,6 +264,11 @@ export const Result = (p: ResultProps) => {
             {!loggedOut && counted && !p.practice && counted.outcome === 'survived' && (
               <button type="button" className="btn btn-ghost" onClick={() => p.onComment('piece')}>
                 Post my piece
+              </button>
+            )}
+            {!loggedOut && counted && !p.practice && counted.outcome !== 'survived' && (
+              <button type="button" className="btn btn-ghost" onClick={p.onGraveyard}>
+                Visit the Graveyard
               </button>
             )}
             {!(p.practice || !counted) && (

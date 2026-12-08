@@ -14,7 +14,7 @@ A daily writing-survival game that lives inside a Reddit post, built on Reddit's
 ## Screenshots
 Every screenshot is from the real app on Reddit in Safari, showing real runs by the one account that has played so far (u/saurabh42). Nothing is mocked. Crops remove only the browser and account chrome. Current design: **Matchbook** (v0.0.12), with a new cover colour every day.
 
-**Every day looks like a new day** (v0.0.12, real Reddit, 400 px window). Three consecutive daily posts, each playable: No. 6 (Sun, coal cover, no E, not played yet), No. 7 (Mon, navy, no Q, the player survived with 93 words) and No. 8 (Tue, oxblood, no V, the player died on "leav"). The match strip under each letter shows that player's last seven days: whole match = survived, burnt match = died, dashed outline = no run (the game launched Dec 7, so earlier days are empty), "?" = tomorrow, not drawn yet.
+**Every day looks like a new day** (v0.0.12, real Reddit, 400 px window). Three consecutive daily posts, each playable: No. 6 (Sun, coal cover, no E, not played yet), No. 7 (Mon, navy, no Q, the player survived with 93 words) and No. 8 (Tue, oxblood, no V, the player died on "leav"). The match strip under each letter shows that player's days up to that post: lit match = survived, burnt match = died, dashed outline = no run, "?" = the next day, never revealed. (These three shots are v0.0.12; v0.0.13 drops the days before the first page and ends the strip at the post's own day.)
 
 ![three consecutive days side by side](media/typeordie-390-three-days-side-by-side-20261208-2050-daily.png)
 
@@ -65,7 +65,7 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
 
 ## Every feature
 - **A new cover every day**: the masthead and the main button rotate through seven colourways keyed to the weekday (coal, navy, oxblood, forest, mustard, plum, teal; every text pair is at least 7:1 contrast), and each post carries its edition number ("Tue Dec 8 · No. 8"). The letter and the prompt also change daily, so two days never look alike in the feed.
-- **Match strip**: your last seven days as a row of matches on the feed card and the start screen. A whole match means you survived that day, a burnt match means you died, a dashed outline means you didn't play, and the next day shows only "?" (future letters are never sent to the client). Below it: "Tomorrow's letter is drawn at midnight UTC (5:30 AM your time, in 8h 44m)." The same line appears on the result screen.
+- **Match strip**: your recent days as a row of matches on the feed card and the start screen (up to seven, starting at the first daily page, ending at this post's day). A lit match means you survived that day, a burnt match means you died, a dashed outline means no run, and the day after shows only "?" (later letters are never sent to the client, even on archive posts). Below it: "Tomorrow's letter is drawn at midnight UTC (5:30 AM your time, in 8h 44m)." The same line appears on the result screen.
 - **Feed card** (inline, 512 px, no scrolling and no gestures): a masthead in the day's colour, a matchbook illustration, today's banned letter in giant type (88 px), the prompt, the one-line rule ("Write for 60 seconds. Type V or pause for 5 seconds and your page burns."), real stats ("12 wrote · 41% survived · deadliest word: 'every'"), and one **Start typing** button. After you play it shows your own result.
 - **Writing screen**: calm and almost empty. Your words are the hero (22–24 px on paper). A 3 px timer sliver runs along the top edge, with one quiet row under it ("NO V · 37s") and the prompt in italics. A tiny "9 unique words" sits at the bottom, and all of it stays above the phone keyboard. **Idle dread:** the moment you pause for 2 seconds, five match heads slide in ("3s until the page burns") and burn out one per second. Your text fades toward faint grey while a red vignette closes in from every edge. The next keystroke snaps it all back in about 80 ms. With reduced motion you get the sharp countdown text instead of the fade and vignette. Android haptics pulse in the last 1.5 s.
 - **Three endings**:
@@ -75,7 +75,7 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
   - *Survived*: "Survived." and "60 seconds without V.", with your full piece in a card.
 - **Result card** (one screen): score, rank and percentile among today's first runs, day streak and best, today's survival rate and deadliest word, and **one** primary action:
   - **Pin it to the Wall** for survivors (a preview sheet shows exactly what goes public before you confirm);
-  - **Share famous last words** for the fallen.
+  - **Share your famous last words** for the fallen (always the primary, with Visit the Graveyard and Practice run next to it).
 
   Below it, **Today's writers** links to the Wall (top pinned line) and the Graveyard (deadliest word). Secondary actions: Comment my score, Post my piece, Practice run.
 - **The Wall**: today's survivors' pieces with username, word count and a skull for hardcore. Hearts (one per person, not on your own piece), sort by Most loved / Newest, Report, and a moderator-only Remove/Approve. Pieces with 3+ reports hide until a moderator decides. A light profanity mask applies on display.

@@ -374,7 +374,7 @@ export const Writer = ({
       {/* a red vignette creeps in from every edge as silence grows */}
       <div className="vignette" aria-hidden="true" />
 
-      <div className="playhead sticky top-0 z-10">
+      <div className="playhead sticky top-0">
         <div className="sliver" aria-hidden="true">
           <i ref={barRef} />
         </div>
@@ -426,7 +426,7 @@ export const Writer = ({
               aria-label={`Keep typing here, without the letter ${L}`}
               placeholder={
                 dict
-                  ? 'Your first key starts the clock.'
+                  ? `Your first key starts the clock. No ${L}. Don’t stop for 5 s.`
                   : 'Loading the dictionary…'
               }
               readOnly={!dict}

@@ -78,7 +78,7 @@ http
             const future = w.dayKey > day;
             const past = w.dayKey < day;
             const outcome = w.dayKey === day ? (state.mine?.outcome ?? null) : past ? [ 'survived', 'letter', null, 'silence', 'survived', 'letter' ][i] ?? null : null;
-            return { dayKey: w.dayKey, letter: future ? null : w.letter, outcome, future };
+            return { dayKey: w.dayKey, letter: future ? null : w.letter, outcome, future, noPage: i === 0 };
           }),
           yesterday: { dayKey: yd.dayKey, number: yd.number, letter: yd.letter, prompt: yd.prompt, stats: { played: 0, survived: 0, letterDeaths: 0, silenceDeaths: 0, deadliest: null }, wordsmith: null, postId: null },
         });

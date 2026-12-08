@@ -62,7 +62,7 @@ export type InitResponse = {
   week: WeekMark[];
 };
 
-export type WeekMark = { dayKey: string; letter: string | null; outcome: Outcome | null; future: boolean };
+export type WeekMark = { dayKey: string; letter: string | null; outcome: Outcome | null; future: boolean; noPage?: boolean };
 
 export type StartRequest = { dayKey: string; hardcore: boolean };
 export type StartResponse = { type: 'start'; practice: boolean };

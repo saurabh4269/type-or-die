@@ -158,13 +158,14 @@ export const Spinner = () => (
   </span>
 );
 
-/** One matchstick for the week strip. */
-type MatchState = 'whole' | 'burnt' | 'fresh' | 'missed' | 'future';
+/** One matchstick for the strip. */
+type MatchState = 'lit' | 'burnt' | 'empty' | 'next';
+const VB = '0 -9 16 51';
 const Stick = ({ state, h = 42 }: { state: MatchState; h?: number }) => {
-  const sz = { width: (16 * h) / 42, height: h };
-  if (state === 'missed' || state === 'future') {
+  const sz = { width: (16 * h) / 51, height: h };
+  if (state === 'empty' || state === 'next') {
     return (
-      <svg {...sz} viewBox="0 0 16 42" aria-hidden="true">
+      <svg {...sz} viewBox={VB} aria-hidden="true">
         <rect x={5.5} y={12} width={5} height={28} rx={2} fill="none" stroke="var(--spent)" strokeWidth={1.2} strokeDasharray="2.5 2.5" />
         <circle cx={8} cy={8} r={5.5} fill="none" stroke="var(--spent)" strokeWidth={1.2} strokeDasharray="2.5 2.5" />
       </svg>
@@ -173,72 +174,67 @@ const Stick = ({ state, h = 42 }: { state: MatchState; h?: number }) => {
   if (state === 'burnt') {
     // burnt down: a charred, bent top and a blackened head; the bottom of the stick survives
     return (
-      <svg {...sz} viewBox="0 0 16 42" aria-hidden="true">
+      <svg {...sz} viewBox={VB} aria-hidden="true">
         <rect x={5.5} y={22} width={5} height={18} rx={1.5} fill="#c9a979" />
         <path d="M6 23 C5 19 7 16 9 13" stroke="var(--ink)" strokeWidth={3.2} strokeLinecap="round" fill="none" />
         <circle cx={9.5} cy={11.5} r={3.6} fill="var(--ink)" />
       </svg>
     );
   }
+  // survived: a whole match, head lit
   return (
-    <svg {...sz} viewBox="0 0 16 42" aria-hidden="true">
+    <svg {...sz} viewBox={VB} aria-hidden="true">
       <rect x={5.5} y={12} width={5} height={28} rx={1.5} fill="#c9a979" />
+      <path d="M8 -8 C12.5 -3 12.5 1.5 8 3.5 C3.5 1.5 3.5 -3 8 -8 Z" fill="#E2A93B" />
+      <path d="M8 -3 C9.8 -1 9.8 1 8 2.2 C6.2 1 6.2 -1 8 -3 Z" fill="var(--stamp)" />
       <ellipse cx={8} cy={9} rx={5.5} ry={7} fill="var(--stamp)" />
-      {state === 'fresh' ? null : <path d="M5.5 6.5 Q8 4.5 10.5 6.5" stroke="rgba(255,255,255,.45)" strokeWidth={1.2} fill="none" strokeLinecap="round" />}
     </svg>
   );
 };
 
-export type StripMark = { dayKey: string; letter: string | null; outcome: string | null; future: boolean };
+export type StripMark = { dayKey: string; letter: string | null; outcome: string | null; future: boolean; noPage?: boolean };
 const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
- * This week as a row of matches. Survived days stay whole, days you died are burnt down,
- * missed days are an empty outline, and days still to come show only "?" (letters stay secret).
+ * The player's recent days as a row of matches, ending at this post's day plus one "?" for the
+ * day after. Lit = survived, burnt = died, dashed outline = no run. Days before the first daily
+ * page are dropped, and no letter after this post's day is ever shown.
  */
-export const MatchStrip = ({ week, current, compact = false }: { week: StripMark[]; current: string; compact?: boolean }) => (
-  <ol className="flex items-end justify-between" aria-label="Your last seven days and tomorrow">
-    {week.map((w) => {
-      const state: MatchState = w.future
-        ? 'future'
-        : w.outcome === 'survived'
-          ? 'whole'
-          : w.outcome
-            ? 'burnt'
-            : w.dayKey >= current
-              ? 'fresh'
-              : 'missed';
-      const on = w.dayKey === current;
-      const dow = DOW[new Date(`${w.dayKey}T00:00:00Z`).getUTCDay()]!;
-      const what = w.future
-        ? 'not drawn yet'
-        : w.outcome === 'survived'
-          ? 'survived'
-          : w.outcome
-            ? 'burned'
-            : on
-              ? 'not played yet'
-              : 'not played';
-      return (
-        <li key={w.dayKey} className="flex flex-1 flex-col items-center" style={{ gap: compact ? 2 : 4 }} aria-label={`${dow}: ${w.letter ? `no ${w.letter.toUpperCase()}` : 'letter hidden'}, ${what}`}>
-          <Stick state={state} h={compact ? 30 : 42} />
-          <span
-            className="t-display leading-none"
-            style={{
-              fontSize: compact ? 17 : 20,
-              color: w.future ? 'var(--spent)' : on ? 'var(--stamp)' : state === 'missed' ? 'var(--pencil)' : 'var(--ink)',
-            }}
+export const MatchStrip = ({ week, current, compact = false }: { week: StripMark[]; current: string; compact?: boolean }) => {
+  const upto = week.filter((w) => w.dayKey <= current);
+  const first = upto.findIndex((w) => !w.noPage);
+  const shown = first < 0 ? upto.slice(-1) : upto.slice(first);
+  const after = week.find((w) => w.dayKey > current);
+  return (
+    <ol className="flex items-end justify-center" style={{ gap: compact ? 10 : 6 }} aria-label="Your recent days">
+      {[...shown.map((w) => ({ w, next: false })), ...(after ? [{ w: after, next: true }] : [])].map(({ w, next }) => {
+        const state: MatchState = next ? 'next' : w.outcome === 'survived' ? 'lit' : w.outcome ? 'burnt' : 'empty';
+        const on = w.dayKey === current;
+        const dow = DOW[new Date(`${w.dayKey}T00:00:00Z`).getUTCDay()]!;
+        const what = next ? 'next letter not shown' : state === 'lit' ? 'survived' : state === 'burnt' ? 'burned' : on ? 'not played yet' : 'no run';
+        return (
+          <li
+            key={w.dayKey}
+            className="flex flex-col items-center"
+            style={{ gap: compact ? 2 : 4, width: compact ? 40 : 44 }}
+            aria-label={`${dow}: ${next ? 'letter hidden' : `no ${w.letter?.toUpperCase()}`}, ${what}`}
           >
-            {w.letter ? w.letter.toUpperCase() : '?'}
-          </span>
-          <span
-            className="smallcaps"
-            style={{ fontSize: 9.5, color: on ? 'var(--ink)' : undefined, borderBottom: on ? '2px solid var(--stamp)' : '2px solid transparent' }}
-          >
-            {dow}
-          </span>
-        </li>
-      );
-    })}
-  </ol>
-);
+            <Stick state={state} h={compact ? 34 : 46} />
+            <span
+              className="t-display leading-none"
+              style={{ fontSize: compact ? 17 : 20, color: on ? 'var(--stamp)' : state === 'lit' || state === 'burnt' ? 'var(--ink)' : 'var(--pencil)' }}
+            >
+              {next || !w.letter ? '?' : w.letter.toUpperCase()}
+            </span>
+            <span
+              className="smallcaps"
+              style={{ fontSize: 9.5, color: on ? 'var(--ink)' : undefined, borderBottom: on ? '2px solid var(--stamp)' : '2px solid transparent' }}
+            >
+              {dow}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};

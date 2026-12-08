@@ -276,7 +276,12 @@ button:disabled {
 
 /* ---------- play head: sliver, one quiet row, prompt, idle-only fuse ---------- */
 .playhead {
+  /* sits above the vignette so the NO-letter row, prompt and fuse stay at full contrast while the
+     edges go red; a soft red shadow under it carries the vignette across its lower edge */
+  position: sticky;
+  z-index: 31;
   background: var(--paper);
+  box-shadow: 0 calc(var(--dread, 0) * 8px) calc(var(--dread, 0) * 22px) rgba(172, 52, 38, calc(var(--dread, 0) * 0.45));
 }
 .sliver {
   height: 3px;

@@ -317,7 +317,7 @@ export const App = () => {
       {!username && init && <p className="smallcaps">Playing logged out · log in to put your page on the board</p>}
       {init?.week ? (
         <div>
-          <p className="smallcaps">Last 7 days · whole = survived · burnt = died</p>
+          <p className="smallcaps">Your days · lit = survived · burnt = died · outline = no run</p>
           <div className="mt-2">
             <MatchStrip week={init.week} current={dayKey} />
           </div>
