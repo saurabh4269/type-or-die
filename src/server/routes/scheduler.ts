@@ -4,7 +4,7 @@ import { createDailyPostIfMissing } from '../core/post';
 
 export const scheduler = new Hono();
 
-// Fires daily (cron in devvit.json) and posts that day's puzzle.
+// Fires daily (cron in devvit.json) and posts that day’s page.
 scheduler.post('/daily-post', async (c) => {
   await c.req.json<TaskRequest>();
   try {

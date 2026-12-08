@@ -1,62 +1,112 @@
-export type LeaderboardEntry = {
-  rank: number;
-  username: string;
-  moves: number;
-  seconds: number;
+export type Outcome = 'survived' | 'letter' | 'silence';
+
+export type ErrorResponse = { status: 'error'; message: string };
+
+export type DayStats = {
+  played: number;
+  survived: number;
+  letterDeaths: number;
+  silenceDeaths: number;
+  deadliest: { word: string; count: number } | null;
 };
 
 export type MyResult = {
-  moves: number;
+  score: number;
+  outcome: Outcome;
   seconds: number;
+  hardcore: boolean;
+  /** full text (kept so survivors can pin it; shown only to the author) */
+  text: string;
+  fatalIndex: number | null;
+  fatalWord: string | null;
+  lastWords: { text: string; offset: number };
+  /** 1-based rank among today's first runs, and how many there are */
   rank: number;
-  shared: boolean;
+  of: number;
+  /** share of other writers you beat, 0..100; null when you're alone */
+  percentile: number | null;
+  pinned: boolean;
+  commented: boolean;
 };
 
 export type PlayerStats = {
   streak: number;
-  bestStreak: number;
-  solvedDays: number;
+  best: number;
+  played: number;
+  survived: number;
+};
+
+export type Yesterday = {
+  dayKey: string;
+  number: number;
+  letter: string;
+  prompt: string;
+  stats: DayStats;
+  wordsmith: { username: string; excerpt: string; hearts: number; score: number; hardcore: boolean } | null;
+  postId: string | null;
 };
 
 export type InitResponse = {
   type: 'init';
   postId: string;
   dayKey: string;
-  number: number;
-  par: number;
   isToday: boolean;
+  todayPostId: string | null;
   username: string | null;
-  solvers: number;
-  leaderboard: LeaderboardEntry[];
+  isMod: boolean;
+  stats: DayStats;
   mine: MyResult | null;
-  stats: PlayerStats | null;
+  player: PlayerStats | null;
+  yesterday: Yesterday | null;
 };
 
-export type SolveRequest = {
+export type StartRequest = { dayKey: string; hardcore: boolean };
+export type StartResponse = { type: 'start'; practice: boolean };
+
+export type FinishRequest = {
   dayKey: string;
-  moves: number[];
+  text: string;
+  outcome: Outcome;
   seconds: number;
+  fatalIndex: number | null;
+  hardcore: boolean;
 };
 
-export type SolveResponse = {
-  type: 'solve';
-  improved: boolean;
-  mine: MyResult;
-  solvers: number;
-  leaderboard: LeaderboardEntry[];
-  stats: PlayerStats;
+export type FinishResponse = {
+  type: 'finish';
+  practice: boolean;
+  /** your counted result for the day (the first run), even after a practice run */
+  mine: MyResult | null;
+  /** this run as the server scored it */
+  run: { score: number; outcome: Outcome; seconds: number };
+  stats: DayStats;
+  player: PlayerStats | null;
 };
 
-export type ShareRequest = {
-  dayKey: string;
+export type Piece = {
+  id: string;
+  username: string;
+  text: string;
+  score: number;
+  hardcore: boolean;
+  hearts: number;
+  ts: number;
+  hearted: boolean;
+  mine: boolean;
+  /** only sent to moderators */
+  reports?: number;
+  hidden?: boolean;
 };
 
-export type ShareResponse = {
-  type: 'share';
-  commentId: string;
+export type WallResponse = { type: 'wall'; pieces: Piece[]; total: number };
+
+export type GraveyardResponse = {
+  type: 'graveyard';
+  fatal: { word: string; count: number }[];
+  /** 12 five-second buckets of death time, then survivors */
+  hist: number[];
+  stats: DayStats;
 };
 
-export type ErrorResponse = {
-  status: 'error';
-  message: string;
-};
+export type CommentRequest = { dayKey: string; kind: 'score' | 'piece'; message: string };
+export type CommentResponse = { type: 'comment'; commentId: string; topLevel: boolean };

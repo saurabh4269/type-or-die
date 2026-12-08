@@ -5,7 +5,7 @@ import { createDailyPostIfMissing } from '../core/post';
 
 export const triggers = new Hono();
 
-// On install, post today's puzzle so the subreddit is never empty.
+// On install, post today’s page so the subreddit is never empty.
 triggers.post('/on-app-install', async (c) => {
   try {
     const input = await c.req.json<OnAppInstallRequest>();

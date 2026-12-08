@@ -1,132 +1,229 @@
 import { Hono } from 'hono';
-import { context, reddit } from '@devvit/web/server';
+import { context, reddit, redis } from '@devvit/web/server';
 import type {
+  CommentRequest,
+  CommentResponse,
   ErrorResponse,
+  FinishRequest,
+  FinishResponse,
+  GraveyardResponse,
   InitResponse,
-  ShareRequest,
-  ShareResponse,
-  SolveRequest,
-  SolveResponse,
+  StartRequest,
+  StartResponse,
+  WallResponse,
 } from '../../shared/api';
+import { dayFor, isDayKey, todayKey } from '../../shared/day';
+import { pieceComment, scoreComment } from '../../shared/text';
 import {
-  checkSolution,
-  isDayKey,
-  puzzleFor,
-  shareLine,
-  todayKey,
-} from '../../shared/puzzle';
-import {
-  getLeaderboard,
+  getDayStats,
+  getGraveyard,
   getMine,
-  getSolvers,
-  getStats,
-  markShared,
-  readResultForShare,
-  recordSolve,
+  getPlayer,
+  getWall,
+  getYesterday,
+  markStart,
+  moderatePiece,
+  pinToWall,
+  recordFirstRun,
+  reportPiece,
+  serverElapsedFor,
+  toggleHeart,
+  updateStored,
+  verifyRun,
 } from '../core/game';
+import { ensurePinnedComment } from '../core/post';
 
 export const api = new Hono();
 
 const fail = (message: string): ErrorResponse => ({ status: 'error', message });
 
-/** The puzzle day for this post. Posts made before postData existed fall back to today. */
+/** The day for this post. Posts without postData fall back to today. */
 const postDay = (): string => {
   const data = context.postData as { dayKey?: unknown } | undefined;
   return isDayKey(data?.dayKey) ? data.dayKey : todayKey();
 };
 
+const me = async (): Promise<{ userId: string; username: string } | null> => {
+  const userId = context.userId;
+  if (!userId) return null;
+  const username = await reddit.getCurrentUsername();
+  return username ? { userId, username } : null;
+};
+
+const isModerator = async (username: string | null): Promise<boolean> => {
+  if (!username || !context.subredditName) return false;
+  try {
+    const mods = await reddit.getModerators({ subredditName: context.subredditName, username }).all();
+    return mods.some((m) => m.username.toLowerCase() === username.toLowerCase());
+  } catch (error) {
+    console.error('mod check failed', error);
+    return false;
+  }
+};
+
 api.get('/init', async (c) => {
   const { postId } = context;
   if (!postId) return c.json(fail('postId missing from context'), 400);
-
   try {
-    const day = postDay();
-    const puzzle = puzzleFor(day);
-    const username = (await reddit.getCurrentUsername()) ?? null;
-    const [solvers, leaderboard, mine, stats] = await Promise.all([
-      getSolvers(day),
-      getLeaderboard(day),
-      username ? getMine(day, username) : Promise.resolve(null),
-      username ? getStats(username) : Promise.resolve(null),
+    const d = postDay();
+    const user = await me();
+    const today = todayKey();
+    const [stats, mine, player, yesterday, todayPostId, isMod] = await Promise.all([
+      getDayStats(d),
+      user ? getMine(d, user.userId) : Promise.resolve(null),
+      user ? getPlayer(user.userId) : Promise.resolve(null),
+      getYesterday(d),
+      redis.get(`post:${today}`),
+      isModerator(user?.username ?? null),
     ]);
     return c.json<InitResponse>({
       type: 'init',
       postId,
-      dayKey: day,
-      number: puzzle.number,
-      par: puzzle.par,
-      isToday: day === todayKey(),
-      username,
-      solvers,
-      leaderboard,
-      mine,
+      dayKey: d,
+      isToday: d === today,
+      todayPostId: todayPostId ?? null,
+      username: user?.username ?? null,
+      isMod,
       stats,
+      mine,
+      player,
+      yesterday,
     });
   } catch (error) {
     console.error('init failed', error);
-    return c.json(fail('Could not load the puzzle. Please try again.'), 500);
+    return c.json(fail('Could not load today’s page. Please try again.'), 500);
   }
 });
 
-api.post('/solve', async (c) => {
-  const username = await reddit.getCurrentUsername();
-  if (!username) return c.json(fail('Log in to Reddit to save your score.'), 401);
+api.post('/start', async (c) => {
+  const user = await me();
+  const body = await c.req.json<StartRequest>().catch(() => null);
+  const d = postDay();
+  if (!body || body.dayKey !== d) return c.json(fail('This post is for a different day.'), 400);
+  if (!user) return c.json<StartResponse>({ type: 'start', practice: false });
+  const practice = await markStart(d, user.userId);
+  return c.json<StartResponse>({ type: 'start', practice });
+});
 
-  const body = await c.req.json<SolveRequest>();
-  const day = postDay();
-  if (body.dayKey !== day) return c.json(fail('This post is for a different day.'), 400);
-  if (!Array.isArray(body.moves) || body.moves.length > 200) {
-    return c.json(fail('Invalid moves.'), 400);
-  }
+api.post('/finish', async (c) => {
+  const user = await me();
+  if (!user) return c.json(fail('Log in to Reddit to save your page.'), 401);
+  const body = await c.req.json<FinishRequest>().catch(() => null);
+  const d = postDay();
+  if (!body || body.dayKey !== d) return c.json(fail('This post is for a different day.'), 400);
 
-  // Never trust the client: replay the taps on the server's copy of the puzzle.
-  const puzzle = puzzleFor(day);
-  if (!checkSolution(puzzle, body.moves)) {
-    return c.json(fail('That sequence does not solve the grid.'), 400);
-  }
-  const seconds = Number.isFinite(body.seconds) ? Math.max(1, Math.round(body.seconds)) : 999;
+  const elapsed = await serverElapsedFor(d, user.userId);
+  const v = verifyRun(d, body, elapsed);
+  if (!v.ok) return c.json(fail(v.reason), 400);
 
-  const { improved, stats } = await recordSolve(
-    day,
-    username,
-    body.moves.length,
-    seconds,
-    day === todayKey()
-  );
-  const [mine, solvers, leaderboard] = await Promise.all([
-    getMine(day, username),
-    getSolvers(day),
-    getLeaderboard(day),
+  const counted = await recordFirstRun(d, user.userId, user.username, v, Boolean(body.hardcore), d === todayKey());
+  const [mine, stats, player] = await Promise.all([
+    getMine(d, user.userId),
+    getDayStats(d),
+    getPlayer(user.userId),
   ]);
-  if (!mine) return c.json(fail('Score was not saved.'), 500);
-
-  return c.json<SolveResponse>({ type: 'solve', improved, mine, solvers, leaderboard, stats });
+  return c.json<FinishResponse>({
+    type: 'finish',
+    practice: !counted,
+    mine,
+    run: { score: v.score, outcome: v.outcome, seconds: v.seconds },
+    stats,
+    player,
+  });
 });
 
-// Posts a comment on the user's behalf. Only called after the player confirms
-// in the UI (see userActions docs: always ask, never automatic, never gating).
-api.post('/share', async (c) => {
+api.get('/wall', async (c) => {
+  const d = postDay();
+  const sort = c.req.query('sort') === 'new' ? 'new' : 'hearts';
+  const user = await me();
+  const isMod = await isModerator(user?.username ?? null);
+  const wall = await getWall(d, user?.userId ?? null, sort, isMod);
+  return c.json<WallResponse>({ type: 'wall', ...wall });
+});
+
+api.post('/wall/pin', async (c) => {
+  const user = await me();
+  if (!user) return c.json(fail('Log in to pin your piece.'), 401);
+  const r = await pinToWall(postDay(), user.userId);
+  if (r === 'none') return c.json(fail('Write today’s page first.'), 400);
+  if (r === 'not-survivor') return c.json(fail('Only survivors make the Wall.'), 400);
+  return c.json({ type: 'pin', ok: true });
+});
+
+api.post('/wall/heart', async (c) => {
+  const user = await me();
+  if (!user) return c.json(fail('Log in to give hearts.'), 401);
+  const { id } = await c.req.json<{ id: string }>();
+  if (id === user.userId) return c.json(fail('No hearting your own piece.'), 400);
+  const r = await toggleHeart(postDay(), user.userId, id);
+  if (!r) return c.json(fail('That piece is gone.'), 404);
+  return c.json({ type: 'heart', ...r });
+});
+
+api.post('/wall/report', async (c) => {
+  const user = await me();
+  if (!user) return c.json(fail('Log in to report.'), 401);
+  const { id } = await c.req.json<{ id: string }>();
+  const ok = await reportPiece(postDay(), user.userId, id);
+  if (!ok) return c.json(fail('That piece is gone.'), 404);
+  return c.json({ type: 'report', ok: true });
+});
+
+api.post('/wall/moderate', async (c) => {
+  const user = await me();
+  if (!user || !(await isModerator(user.username))) return c.json(fail('Moderators only.'), 403);
+  const { id, action } = await c.req.json<{ id: string; action: 'remove' | 'approve' }>();
+  if (action !== 'remove' && action !== 'approve') return c.json(fail('Unknown action.'), 400);
+  await moderatePiece(postDay(), id, action);
+  return c.json({ type: 'moderate', ok: true });
+});
+
+api.get('/graveyard', async (c) => {
+  const g = await getGraveyard(postDay());
+  return c.json<GraveyardResponse>({ type: 'graveyard', ...g });
+});
+
+// Posts a comment as the player. Called only after they tap "Post comment" on a preview.
+// Score-only -> reply to the pinned app comment. Their own words (piece / message) -> top level.
+api.post('/comment', async (c) => {
   const { postId } = context;
-  const username = await reddit.getCurrentUsername();
-  if (!postId || !username) return c.json(fail('Log in to Reddit to share.'), 401);
+  const user = await me();
+  if (!postId || !user) return c.json(fail('Log in to Reddit to comment.'), 401);
+  const body = await c.req.json<CommentRequest>().catch(() => null);
+  const d = postDay();
+  if (!body || body.dayKey !== d) return c.json(fail('This post is for a different day.'), 400);
+  const mine = await getMine(d, user.userId);
+  if (!mine) return c.json(fail('Write today’s page first.'), 400);
 
-  const body = await c.req.json<ShareRequest>();
-  const day = postDay();
-  if (body.dayKey !== day) return c.json(fail('This post is for a different day.'), 400);
-
-  const result = await readResultForShare(day, username);
-  if (!result) return c.json(fail('Solve the grid first.'), 400);
-  if (result.shared) return c.json(fail('You already shared today’s result.'), 409);
-
-  const puzzle = puzzleFor(day);
-  const text = shareLine(puzzle.number, puzzle.par, result.moves, result.seconds);
+  const day = dayFor(d);
+  const player = await getPlayer(user.userId);
+  const message = (body.message ?? '').trim().slice(0, 500);
+  let text: string;
+  let topLevel: boolean;
+  if (body.kind === 'piece') {
+    text = pieceComment(day, mine) + (message ? `\n\n${message}` : '');
+    topLevel = true;
+  } else {
+    const line = scoreComment(day, mine, player?.streak ?? null);
+    text = message ? `${line}\n\n${message}` : line;
+    topLevel = Boolean(message);
+  }
 
   try {
-    const comment = await reddit.submitComment({ id: postId, text, runAs: 'USER' });
-    await markShared(day, username);
-    return c.json<ShareResponse>({ type: 'share', commentId: comment.id });
+    let parent: string = postId;
+    if (!topLevel) {
+      const pin = await ensurePinnedComment(d, postId);
+      if (pin) parent = pin;
+    }
+    const comment = await reddit.submitComment({
+      id: parent as `t1_${string}` | `t3_${string}`,
+      text,
+      runAs: 'USER',
+    });
+    await updateStored(d, user.userId, { commented: true });
+    return c.json<CommentResponse>({ type: 'comment', commentId: comment.id, topLevel: parent === postId });
   } catch (error) {
-    console.error('share failed', error);
-    return c.json(fail('Reddit did not accept the comment. Try again later.'), 500);
+    console.error('comment failed', error);
+    return c.json(fail('Reddit did not accept the comment. Try again in a moment.'), 500);
   }
 });
