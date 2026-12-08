@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DayStats, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
-import { api } from './lib';
-import { fmtClock, type Day } from '../shared/day';
+import { api, tomorrowLine } from './lib';
+import { fmtClock, todayKey, type Day } from '../shared/day';
 import { pieceComment, scoreComment } from '../shared/text';
 import { tokenAt } from '../shared/words';
 import { ArrowIcon, FlameIcon, SkullIcon } from './ui';
@@ -181,7 +181,7 @@ export const Result = (p: ResultProps) => {
         <div className="flex items-center justify-between gap-3">
           <span className="t-display text-[28px] leading-none">Type or Die</span>
           <span className="t-type text-[13px] font-bold uppercase tracking-[0.04em]">
-            {p.practice ? 'Practice' : 'Run'} / {String(day.number).padStart(2, '0')}
+            {p.practice ? 'Practice' : 'Run'} · No. {day.number}
           </span>
         </div>
         <div className="rule mt-2" />
@@ -197,6 +197,7 @@ export const Result = (p: ResultProps) => {
             <ArrowIcon />
           </button>
           {primary.hint && <p className="muted mt-2 text-[15px]">{primary.hint}</p>}
+          {day.dayKey === todayKey() && <p className="t-type mt-3 text-[12px] muted">{tomorrowLine()}</p>}
 
           {p.saveError && (
             <p className="mt-3 text-[15px]" style={{ color: 'var(--stamp)' }}>

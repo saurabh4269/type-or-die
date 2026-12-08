@@ -172,3 +172,18 @@ export const fmtClock = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+/** One matchbook cover per weekday (index = UTC weekday, 0 = Sunday). Text colour passes AA on each. */
+export const COVERS: { name: string; bg: string; ink: string }[] = [
+  { name: 'coal', bg: '#27241F', ink: '#F7EFDC' }, // Sun: the E day
+  { name: 'navy', bg: '#1E3557', ink: '#F7EFDC' },
+  { name: 'oxblood', bg: '#7A2219', ink: '#F7EFDC' },
+  { name: 'forest', bg: '#1F4A3A', ink: '#F7EFDC' },
+  { name: 'mustard', bg: '#E2A93B', ink: '#27241F' },
+  { name: 'plum', bg: '#4B2447', ink: '#F7EFDC' },
+  { name: 'teal', bg: '#135459', ink: '#F7EFDC' },
+];
+export const coverFor = (dayKey: string) => COVERS[new Date(`${dayKey}T00:00:00Z`).getUTCDay()]!;
+
+/** The match strip: the six days before dayKey, dayKey itself, and the day after (hidden if still future). */
+export const stripOf = (dayKey: string): Day[] => Array.from({ length: 8 }, (_, i) => dayFor(addDays(dayKey, i - 6)));

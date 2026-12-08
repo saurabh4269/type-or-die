@@ -4,14 +4,14 @@ import { context, navigateToPost, showLoginPrompt, showToast } from '@devvit/web
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { CommentResponse, FinishRequest, FinishResponse, InitResponse, MyResult, StartResponse } from '../shared/api';
-import { dayFor, isDayKey, prettyDay, todayKey, weekOf, WEEKDAY_NAMES, type Day } from '../shared/day';
+import { coverFor, dayFor, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { lastWords, scoreText, tokenAt, type Dictionary } from '../shared/words';
-import { api, ApiError, clock, loadDictionary, storage } from './lib';
+import { api, ApiError, clock, loadDictionary, storage, tomorrowLine } from './lib';
 import { setSound, soundOn } from './sound';
 import { CommentSheet, Result, type RunView } from './Result';
 import { Graveyard, Wall, YesterdayRibbon } from './Community';
 import { Writer, type RunEnd } from './Writer';
-import { SpeakerIcon, Spinner } from './ui';
+import { MatchStrip, SpeakerIcon, Spinner } from './ui';
 
 type Tab = 'write' | 'wall' | 'graveyard';
 
@@ -68,38 +68,6 @@ const fromEnd = (end: RunEnd, dict: Dictionary | null, letter: string, hardcore:
     lastWords: lastWords(end.text, end.fatalIndex ?? end.text.length),
     hardcore,
   };
-};
-
-/** The week strip: each weekday's banned letter, today's in red. */
-const WeekStrip = ({ day }: { day: Day }) => {
-  const week = weekOf(day.dayKey);
-  return (
-    <div>
-      <p className="smallcaps">This week’s letters, easiest to hardest</p>
-      <div className="mt-2 flex items-end justify-between gap-1">
-        {week.map((d) => {
-          const on = d.dayKey === day.dayKey;
-          return (
-            <div key={d.dayKey} className="flex flex-1 flex-col items-center gap-1">
-              <span
-                className="t-display grid h-9 w-9 place-items-center rounded text-[24px]"
-                style={{
-                  background: on ? 'var(--stamp)' : 'transparent',
-                  color: on ? 'var(--paper)' : 'var(--ink)',
-                  boxShadow: on ? undefined : 'inset 0 0 0 1px var(--hair)',
-                }}
-              >
-                {d.letter.toUpperCase()}
-              </span>
-              <span className="smallcaps" style={{ fontSize: 10, color: on ? 'var(--ink)' : undefined }}>
-                {WEEKDAY_NAMES[d.weekday]}
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
 };
 
 export const App = () => {
@@ -293,7 +261,7 @@ export const App = () => {
   // ---------- pieces of the start screen ----------
   const meta = (
     <>
-      <span className="t-type text-[13px] muted">No. {String(day.number).padStart(2, '0')}</span>
+      <span className="t-type text-[13px] muted">No. {day.number}</span>
       <button
         type="button"
         onClick={(e) => {
@@ -347,7 +315,15 @@ export const App = () => {
       </label>
       {isPracticeRun && <p className="smallcaps">Practice run · your first page already counted</p>}
       {!username && init && <p className="smallcaps">Playing logged out · log in to put your page on the board</p>}
-      <WeekStrip day={day} />
+      {init?.week ? (
+        <div>
+          <p className="smallcaps">Last 7 days · whole = survived · burnt = died</p>
+          <div className="mt-2">
+            <MatchStrip week={init.week} current={dayKey} />
+          </div>
+          {init.isToday ? <p className="t-type mt-2 text-[12px] muted">{tomorrowLine()}</p> : null}
+        </div>
+      ) : null}
       {dictError && (
         <p className="text-[14px]" style={{ color: 'var(--stamp)' }}>
           The dictionary didn’t load.{' '}
@@ -371,7 +347,14 @@ export const App = () => {
   return (
     <div
       className="desk flex flex-col"
-      style={{ height: vvh ? `${vvh}px` : '100dvh', position: 'fixed', inset: 0, bottom: 'auto' }}
+      style={{
+        height: vvh ? `${vvh}px` : '100dvh',
+        position: 'fixed',
+        inset: 0,
+        bottom: 'auto',
+        ['--cover' as string]: coverFor(dayKey).bg,
+        ['--cover-ink' as string]: coverFor(dayKey).ink,
+      }}
     >
       <main ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto" style={{ paddingBottom: 24 }}>
         {initError && (

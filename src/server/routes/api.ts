@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import type {
+  WeekMark,
   CommentRequest,
   CommentResponse,
   ErrorResponse,
@@ -12,7 +13,7 @@ import type {
   StartResponse,
   WallResponse,
 } from '../../shared/api';
-import { dayFor, isDayKey, todayKey } from '../../shared/day';
+import { dayFor, isDayKey, stripOf, todayKey } from '../../shared/day';
 import { pieceComment, scoreComment } from '../../shared/text';
 import {
   getDayStats,
@@ -76,8 +77,16 @@ api.get('/init', async (c) => {
       redis.get(`post:${today}`),
       isModerator(user?.username ?? null),
     ]);
+    const week: WeekMark[] = await Promise.all(
+      stripOf(d).map(async (w) => {
+        const future = w.dayKey > today;
+        const m = user && !future ? await getMine(w.dayKey, user.userId) : null;
+        return { dayKey: w.dayKey, letter: future ? null : w.letter, outcome: m?.outcome ?? null, future };
+      })
+    );
     return c.json<InitResponse>({
       type: 'init',
+      week,
       postId,
       dayKey: d,
       isToday: d === today,

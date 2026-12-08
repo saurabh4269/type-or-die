@@ -6,7 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { unpackDictionary, scoreText, findBanned, tokenAt, lastWords } from '../src/shared/words.ts';
-import { dayFor, todayKey, addDays } from '../src/shared/day.ts';
+import { dayFor, todayKey, addDays, stripOf } from '../src/shared/day.ts';
 
 const root = path.resolve('dist/client');
 const port = Number(process.argv[2] ?? 5182);
@@ -73,6 +73,13 @@ http
         return json(res, 200, {
           type: 'init', postId: 't3_mock', dayKey: day, isToday: true, todayPostId: 't3_mock',
           username: state.loggedIn ? state.username : null, isMod: true, stats: stats(), mine: mineView(), player: state.player,
+          // mock history: alternating past outcomes, one missed day, so every strip state renders
+          week: stripOf(day).map((w, i) => {
+            const future = w.dayKey > day;
+            const past = w.dayKey < day;
+            const outcome = w.dayKey === day ? (state.mine?.outcome ?? null) : past ? [ 'survived', 'letter', null, 'silence', 'survived', 'letter' ][i] ?? null : null;
+            return { dayKey: w.dayKey, letter: future ? null : w.letter, outcome, future };
+          }),
           yesterday: { dayKey: yd.dayKey, number: yd.number, letter: yd.letter, prompt: yd.prompt, stats: { played: 0, survived: 0, letterDeaths: 0, silenceDeaths: 0, deadliest: null }, wordsmith: null, postId: null },
         });
       }

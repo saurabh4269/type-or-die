@@ -12,7 +12,17 @@ A daily writing-survival game that lives inside a Reddit post, built on Reddit's
 - Development subreddit (playtests): r/type_or_die_dev
 
 ## Screenshots
-Every screenshot is from the real app on Reddit in Safari, showing real runs by the one account that has played so far (u/saurabh42). Nothing is mocked. Crops remove only the browser and account chrome. Current design: **Matchbook** (v0.0.10).
+Every screenshot is from the real app on Reddit in Safari, showing real runs by the one account that has played so far (u/saurabh42). Nothing is mocked. Crops remove only the browser and account chrome. Current design: **Matchbook** (v0.0.12), with a new cover colour every day.
+
+**Every day looks like a new day** (v0.0.12, real Reddit, 400 px window). Three consecutive daily posts, each playable: No. 6 (Sun, coal cover, no E, not played yet), No. 7 (Mon, navy, no Q, the player survived with 93 words) and No. 8 (Tue, oxblood, no V, the player died on "leav"). The match strip under each letter shows that player's last seven days: whole match = survived, burnt match = died, dashed outline = no run (the game launched Dec 7, so earlier days are empty), "?" = tomorrow, not drawn yet.
+
+![three consecutive days side by side](media/typeordie-390-three-days-side-by-side-20261208-2050-daily.png)
+
+| Writing (390 px) | Dread at 3 s (390 px) | "You went quiet." flood (390 px) | Typed-V result (390 px) |
+|---|---|---|---|
+| ![typing](media/typeordie-390-typing-20261208-2040-play2.png) | ![dread](media/typeordie-390-dread-3s-20261208-2040-play2.png) | ![flood](media/typeordie-390-flood-quiet-20261208-2040-play2.png) | ![result](media/typeordie-390-result-letter-20261208-2040-play2.png) |
+
+The tables below are the v0.0.10 shots, before the round-2 writing screen and the daily covers.
 
 | Feed card (desktop) | Feed card (390 px) | Writing, 3 s of silence (390 px) | Typed the V (390 px) |
 |---|---|---|---|
@@ -39,7 +49,7 @@ All runs are real and typed at human speed. One account has played, so every boa
 - **r/TypeOrDieGame, desktop, second pass (practice run):** typed 15 words, then stopped. At about 3 s of silence the page charred and showed "keep typing! the page is catching fire". At 5 s it burned: YOU STOPPED, "Stopped typing at 0:06, 15 words in. The page burned." The result reads "Practice doesn't count" and keeps the real first run (27 words). The **Yesterday** ribbon below it (No. 7, no Q, Wordsmith of the Day) opened yesterday's post. Screenshots: `media/raw/typeordie-desktop-catching-fire-20261208.png`, `media/raw/typeordie-desktop-stopped-20261208.png`, `media/raw/typeordie-desktop-yesterday-20261208.png`.
 - **Logged out (Safari private window):** the feed card shows live stats and **Start typing**. The game opens, and the Wall shows its empty state ("No survivors yet") over yesterday's ribbon. Screenshots: `media/raw/typeordie-desktop-loggedout-*.png`.
 - **Anti-cheat:** an automated run that typed about 40 characters per second was rejected by the server ("Too fast to be typed"). The client now says "Not counted" for that case and offers no retry.
-- **Daily post:** installing creates today's post with the app's pinned comment and stickies it. The upgrade trigger created yesterday's archive page once.
+- **Daily post:** installing creates today's post with the app's pinned comment and stickies it. The upgrade trigger backfills the two previous days' pages, once each per install (it created No. 6 on the v0.0.12 upgrade), so a new subreddit starts with three consecutive playable days.
 - **r/type_or_die_dev (playtest):** desktop run stopped at 0:42 with 73 words, a past-day run with 99 words, and a 390 px practice run that survived.
 - **Found and fixed on Reddit:** on a heavily loaded desktop Safari, the expanded view took 10+ s to open, or did not open at all, after **Start typing**. If nothing opens within 6 s, the button now changes to "Not opening? Play right here" and runs the game inside the post. If `requestExpandedMode` throws, the game opens inline straight away, as the Devvit docs recommend.
 
@@ -54,7 +64,9 @@ All runs are real and typed at human speed. One account has played, so every boa
 Difficulty follows letter frequency through the week: **Monday** bans a rare letter (Q, Z, J, X), and so on up the curve to **Sunday, which is always E**.
 
 ## Every feature
-- **Feed card** (inline, 512 px, no scrolling and no gestures): a coal masthead, a matchbook illustration, today's banned letter in giant type (88 px), the prompt, the one-line rule ("Write for 60 seconds. Type V or pause for 5 seconds and your page burns."), real stats ("12 wrote · 41% survived · deadliest word: 'every'"), and one **Start typing** button. After you play it shows your own result.
+- **A new cover every day**: the masthead and the main button rotate through seven colourways keyed to the weekday (coal, navy, oxblood, forest, mustard, plum, teal; every text pair is at least 7:1 contrast), and each post carries its edition number ("Tue Dec 8 · No. 8"). The letter and the prompt also change daily, so two days never look alike in the feed.
+- **Match strip**: your last seven days as a row of matches on the feed card and the start screen. A whole match means you survived that day, a burnt match means you died, a dashed outline means you didn't play, and the next day shows only "?" (future letters are never sent to the client). Below it: "Tomorrow's letter is drawn at midnight UTC (5:30 AM your time, in 8h 44m)." The same line appears on the result screen.
+- **Feed card** (inline, 512 px, no scrolling and no gestures): a masthead in the day's colour, a matchbook illustration, today's banned letter in giant type (88 px), the prompt, the one-line rule ("Write for 60 seconds. Type V or pause for 5 seconds and your page burns."), real stats ("12 wrote · 41% survived · deadliest word: 'every'"), and one **Start typing** button. After you play it shows your own result.
 - **Writing screen**: calm and almost empty. Your words are the hero (22–24 px on paper). A 3 px timer sliver runs along the top edge, with one quiet row under it ("NO V · 37s") and the prompt in italics. A tiny "9 unique words" sits at the bottom, and all of it stays above the phone keyboard. **Idle dread:** the moment you pause for 2 seconds, five match heads slide in ("3s until the page burns") and burn out one per second. Your text fades toward faint grey while a red vignette closes in from every edge. The next keystroke snaps it all back in about 80 ms. With reduced motion you get the sharp countdown text instead of the fade and vignette. Android haptics pulse in the last 1.5 s.
 - **Three endings**:
   - Every death first floods the whole view red with one huge line ("You typed a V." with the fatal fragment "…mov", or "You went quiet.") for about 0.6 s, then the result card slides up.

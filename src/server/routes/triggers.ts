@@ -25,19 +25,23 @@ triggers.post('/on-app-install', async (c) => {
   }
 });
 
-// On upgrade: make sure today's page exists. Kept on purpose: the first upgrade after install
-// also creates yesterday's page, once per install (guarded by the `seed` hash and by an existing
-// post:<day> key). A judge's fresh subreddit then has a playable archive day and a working
-// "Yesterday" ribbon on day one. It never runs twice and never overwrites a real day.
+// On upgrade: make sure today's page exists. Kept on purpose: an upgrade also backfills the two
+// previous days' pages, each at most once per install (guarded by a `seed` hash field per day and
+// by an existing post:<day> key). A judge's fresh subreddit then has three consecutive playable
+// days, a working "Yesterday" ribbon and a week strip with history on day one. It never runs twice
+// for a day and never overwrites a real day.
 triggers.post('/on-app-upgrade', async (c) => {
   try {
     const today = await createDailyPostIfMissing();
     if (!today.created) await pinToTop(today.id);
-    const y = addDays(todayKey(), -1);
     let seeded = '';
-    if (!(await redis.get(`post:${y}`)) && (await redis.hSetNX('seed', 'yesterday', y))) {
-      const p = await createPost(y);
-      seeded = ` + yesterday ${p.id}`;
+    // oldest first, so the newest archive day sits higher in the feed
+    for (const back of [2, 1]) {
+      const d = addDays(todayKey(), -back);
+      if (await redis.get(`post:${d}`)) continue;
+      if (!(await redis.hSetNX('seed', `day:${d}`, '1'))) continue;
+      const p = await createPost(d);
+      seeded += ` + ${d} ${p.id}`;
     }
     return c.json<TriggerResponse>({ status: 'success', message: `today ${today.id}${seeded}` }, 200);
   } catch (error) {

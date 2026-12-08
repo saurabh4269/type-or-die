@@ -4,9 +4,9 @@ import { context, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
-import { dayFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
+import { coverFor, dayFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { api } from './lib';
-import { ArrowIcon } from './ui';
+import { ArrowIcon, MatchStrip } from './ui';
 import art from './assets/matchbook.webp';
 
 const postDay = (): string => {
@@ -71,14 +71,17 @@ export const Splash = () => {
   }
 
   const isToday = dayKey === todayKey();
-  const no = String(day.number).padStart(2, '0');
+  const cover = coverFor(dayKey);
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
+    <div
+      className="flex h-screen flex-col overflow-hidden"
+      style={{ background: 'var(--paper)', ['--cover' as string]: cover.bg, ['--cover-ink' as string]: cover.ink }}
+    >
       <header className="masthead h-[52px] flex-none px-4 sm:px-5">
         <h1 className="title text-[38px] sm:text-[42px]">Type or Die</h1>
         <p className="meta">
-          {isToday ? 'Daily' : prettyDay(dayKey)} / {no}
+          {prettyDay(dayKey).replace(',', '')} · No. {day.number}
         </p>
       </header>
 
@@ -113,7 +116,12 @@ export const Splash = () => {
           </div>
         </div>
 
-        <div className="rule mt-3" />
+        {info?.week ? (
+          <div className="mt-2">
+            <MatchStrip week={info.week} current={dayKey} compact />
+          </div>
+        ) : null}
+        <div className="rule mt-2" />
         <p className="mt-2 text-[15px] leading-snug sm:text-[16px]">
           Write for 60 seconds. Type {L} or pause for 5 seconds and your page burns.
         </p>

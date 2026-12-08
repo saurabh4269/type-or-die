@@ -83,3 +83,13 @@ export const reducedMotion = (): boolean => {
     return false;
   }
 };
+
+/** "Tomorrow's letter is drawn at midnight UTC (7:00 PM your time)." without revealing it. */
+export const tomorrowLine = (): string => {
+  const now = new Date();
+  const next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
+  const local = next.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const hrs = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 3_600_000));
+  const mins = Math.max(0, Math.floor(((next.getTime() - now.getTime()) % 3_600_000) / 60_000));
+  return `Tomorrow’s letter is drawn at midnight UTC (${local} your time, in ${hrs}h ${mins}m).`;
+};

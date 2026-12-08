@@ -129,8 +129,9 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--ink);
-  color: var(--paper);
+  /* --cover / --cover-ink rotate daily (see COVERS in src/shared/day.ts) */
+  background: var(--cover, var(--ink));
+  color: var(--cover-ink, var(--paper));
 }
 .masthead .title {
   font-family: var(--display);
@@ -227,10 +228,14 @@ button:disabled {
 .btn:active:not(:disabled) {
   transform: scale(0.98);
 }
-.btn-stamp,
 .btn-ink {
   background: var(--ink);
   color: var(--paper);
+}
+.btn-stamp {
+  background: var(--cover, var(--ink));
+  color: var(--cover-ink, var(--paper));
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .btn-cta {
   justify-content: space-between;
@@ -245,9 +250,11 @@ button:disabled {
   padding: 0 1em;
 }
 @media (hover: hover) and (pointer: fine) {
-  .btn-stamp:hover:not(:disabled),
   .btn-ink:hover:not(:disabled) {
     background: #3a362f;
+  }
+  .btn-stamp:hover:not(:disabled) {
+    filter: brightness(0.9);
   }
   .btn-ghost:hover:not(:disabled) {
     background: var(--paper-2);

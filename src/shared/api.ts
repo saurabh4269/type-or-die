@@ -58,7 +58,11 @@ export type InitResponse = {
   mine: MyResult | null;
   player: PlayerStats | null;
   yesterday: Yesterday | null;
+  /** This post's week, Monday first: your outcome per day; letters after today stay hidden. */
+  week: WeekMark[];
 };
+
+export type WeekMark = { dayKey: string; letter: string | null; outcome: Outcome | null; future: boolean };
 
 export type StartRequest = { dayKey: string; hardcore: boolean };
 export type StartResponse = { type: 'start'; practice: boolean };
