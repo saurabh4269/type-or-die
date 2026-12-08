@@ -1,14 +1,32 @@
 # Type or Die
 
-**Keep typing for 60 seconds. Stop for 5 and your page burns.**
-**Today's twist: one banned letter.** Type it and you're out.
+**Keep typing for 60 seconds. Stop for 5 and your page burns. Each day bans one letter. Type it and you're out.**
 
-A daily writing-survival game that lives inside a Reddit post, built on Reddit's Developer Platform (Devvit Web) for the *Reddit's Game of the Day* hackathon. App name: `type-or-die`. Code name and folder: `tongue-tied`.
+Type or Die is a daily writing game that lives inside a Reddit post. Every day the app posts a new page with a prompt ("Convince a pigeon to move out of your way.") and one banned letter. Anyone on the subreddit can play from the feed, in about a minute, on a phone or a computer. It's for subreddits that like writing, word games and a shared daily ritual: everyone gets the same letter and prompt, survivors pin their pieces to a Wall, and the words that killed people land in a Graveyard. Built on Reddit's Developer Platform (Devvit Web) for the *Reddit's Game of the Day* hackathon. App name: `type-or-die` (code folder `tongue-tied`).
 
+## How to play
+1. Open today's post and tap **Start typing**. Your first key starts a 60-second clock.
+2. Keep writing to the prompt: pause for 5 seconds, or type today's banned letter anywhere, and your page burns.
+3. Survive and your score is the number of different real words you wrote. Your first run each day counts; later runs are practice.
+
+## What's daily
+- **A new page every day at 00:01 UTC**, numbered like an edition (No. 8), with its own prompt, banned letter and cover colour (seven colourways, one per weekday).
+- **The letter gets harder through the week**: Monday bans a rare letter (Q, Z, J, X) and Sunday is always E.
+- **Your history**: a row of matches shows your recent days, lit if you survived and burnt if you died. Tomorrow's letter stays hidden until midnight UTC; the game shows when that is in your time zone.
+- **Yesterday carries over**: yesterday's letter, its survival rate and its **Wordsmith of the day** (the most-hearted piece) appear under today's page.
+
+## For moderators
+- Install the app on your subreddit. It posts today's page right away and then a new page every day at 00:01 UTC, each with one pinned prompt comment. Upgrades also create the two previous days' pages once, so the subreddit starts with three playable days.
+- Subreddit menu (moderators only): **Post today's Type or Die** and **Post yesterday's Type or Die** create a missing page by hand. Nothing is posted twice for the same day.
+- On the Wall, moderators can **Remove** or **Approve** pieces. Pieces with 3 or more reports are hidden until a moderator decides. A light profanity mask applies to everything shown.
+- The app never comments on its own except the one pinned prompt comment per day. Players' comments are posted only after they preview and confirm them.
+- No settings or external services are needed. The app uses Redis for game data and makes no outside network calls.
+
+## Links
 - App listing: https://developers.reddit.com/apps/type-or-die
 - Demo subreddit (public): https://www.reddit.com/r/TypeOrDieGame/
-- Demo post (today's page, No. 8, no V): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
-- Yesterday's page (No. 7, no Q): https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/
+- Demo post (today's page, No. 8, Tue Dec 8, no V): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
+- Earlier pages: No. 7 (Mon, no Q) https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/ · No. 6 (Sun, no E) https://www.reddit.com/r/TypeOrDieGame/comments/1yfzpew/
 - Development subreddit (playtests): r/type_or_die_dev
 
 ## Screenshots
@@ -61,10 +79,10 @@ All runs are real and typed at human speed. One account has played, so every boa
 - **r/type_or_die_dev (playtest):** desktop run stopped at 0:42 with 73 words, a past-day run with 99 words, and a 390 px practice run that survived.
 - **Found and fixed on Reddit:** on a heavily loaded desktop Safari, the expanded view took 10+ s to open, or did not open at all, after **Start typing**. If nothing opens within 6 s, the button now changes to "Not opening? Play right here" and runs the game inside the post. If `requestExpandedMode` throws, the game opens inline straight away, as the Devvit docs recommend.
 
-## How to play
+## Rules in detail
 1. Open today's **Type or Die No. N** post. The feed card shows the rule, today's banned letter in giant type, the prompt (e.g. *"Convince a pigeon to move out of your way."*), and real stats from today's writers.
 2. Tap **Start typing**, tap the page, and type. The clock starts on your first key.
-3. **Don't stop.** After 2 seconds of silence the page's edges start to char. At 5 seconds it burns and you're out.
+3. **Don't stop.** After 2 seconds of silence five matches appear and burn out one per second while your words fade and a red edge closes in. At 5 seconds the page burns and you're out.
 4. **Don't type today's letter**, anywhere, in any case. Accented letters count too (é counts as e). One slip and the page freezes with the fatal letter underlined in red.
 5. Survive 60 seconds. Your score is the number of **different real words** you wrote, checked against a 173k-word dictionary. Mashing keys scores nothing, and repeating a word scores once.
 6. **Your first run each day counts** for the daily board. Later runs are practice.
@@ -141,7 +159,12 @@ npm run deploy              # upload a version
 Everything players see is real: every count, percentile, deadliest word, histogram bar, Wall piece and heart comes from actual runs stored in Redis for that subreddit. Cold start is designed rather than faked ("Nobody has tried today's letter yet. Go first."). The local mock harness (`tools/mock-api.mjs`) exists only for UI development and is never deployed.
 
 ## Built during the hackathon
-Everything here was written on 2026-12-08 during the submission period, starting from the official `reddit/devvit-template-react` scaffold (via our own `upvote-grid` reference app's config). The game design, content (prompts and the weekday letter curve), input engine, server and art direction are all new.
+Everything here was written on 2026-12-08, inside the submission period. The first commit (08:29 IST) is the official `reddit/devvit-template-react` scaffold, taken via our own `upvote-grid` reference app's config; every later commit is new work, and the git history shows each step:
+- **08:37–10:01 IST:** the server (verified runs, Wall, Graveyard, pinned comment, daily content, the ENABLE dictionary), the writing client (banned-letter and silence deaths, real-word scoring, paste refusal, hardcore mode), unit tests, the first "typewriter" design and the first check on real Reddit.
+- **15:49–16:05 IST:** an inline fallback when expanded mode doesn't open, sticky daily posts, archive-page copy, and the public demo subreddit r/TypeOrDieGame (v0.0.9).
+- **20:19–21:19 IST:** the Matchbook redesign (v0.0.10), the round-2 writing screen with idle dread and the red flood (v0.0.11), daily variety (cover colourways, edition numbers, the match strip, the tomorrow teaser and backfilled archive pages, v0.0.12), then fixes from two review rounds: share-first result buttons, real shared last words in the Graveyard and on the Wall, practice-only copy, and soft-keyboard hardening (v0.0.13–0.0.16).
+
+Each version was uploaded with `devvit upload`, installed on r/TypeOrDieGame and checked in Safari at phone and desktop widths; the screenshots in `media/` are from those checks.
 
 ## AI assistance disclosure
 This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed by the team. The agent wrote most of the code, the prompts and the docs under human direction and review. The matchbook theme illustration (`src/client/assets/matchbook.webp`) was generated with an image model; the UI is hand-built in React and CSS (no generated UI images ship). The game concept ("Don't Stop" plus a daily banned letter) came from the team.
