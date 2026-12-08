@@ -1,5 +1,6 @@
-import { useState, type ReactNode } from 'react';
-import type { DayStats, MyResult, Outcome, PlayerStats } from '../shared/api';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { DayStats, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
+import { api } from './lib';
 import { fmtClock, type Day } from '../shared/day';
 import { pieceComment, scoreComment } from '../shared/text';
 import { tokenAt } from '../shared/words';
@@ -112,6 +113,20 @@ export const Result = (p: ResultProps) => {
   const { day, run, counted, stats, player } = p;
   const [pinning, setPinning] = useState(false);
   const [previewPin, setPreviewPin] = useState(false);
+  const [topPiece, setTopPiece] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    api<WallResponse>('/api/wall?sort=hearts')
+      .then((r) => {
+        if (!live) return;
+        const t = r.pieces[0]?.text.trim().split(/(?<=[.!?])\s/)[0] ?? null;
+        setTopPiece(t && t.length > 60 ? `${t.slice(0, 58).trimEnd()}…` : t);
+      })
+      .catch(() => live && setTopPiece(null));
+    return () => {
+      live = false;
+    };
+  }, [counted?.pinned]);
   const L = day.letter.toUpperCase();
   const loggedOut = !p.username;
 
@@ -193,6 +208,27 @@ export const Result = (p: ResultProps) => {
               )}
             </p>
           )}
+
+          <section className="mt-6" aria-label="Today’s writers">
+            <h3 className="t-display text-[30px] leading-none">{p.isToday ? 'Today’s writers' : 'This page’s writers'}</h3>
+            <div className="rule mt-3" />
+            <button type="button" className="writers-row" onClick={p.onWall}>
+              <span className="t-display text-[20px]">Wall</span>
+              <span className="min-w-0 flex-1 truncate">
+                {topPiece === undefined ? '…' : topPiece ? `“${topPiece}”` : 'No pieces pinned yet.'}
+              </span>
+              <ArrowIcon size={20} />
+            </button>
+            <button type="button" className="writers-row" onClick={p.onGraveyard}>
+              <span className="t-display text-[20px]">Graveyard</span>
+              <span className="min-w-0 flex-1 truncate">
+                {stats?.deadliest
+                  ? `“${stats.deadliest.word}” ended ${stats.deadliest.count} ${stats.deadliest.count === 1 ? 'run' : 'runs'}`
+                  : 'No fatal words yet.'}
+              </span>
+              <ArrowIcon size={20} />
+            </button>
+          </section>
 
           <div className="rule-soft mt-5" />
           {rankLine && <p className="mt-4 text-[16px] leading-snug">{rankLine}</p>}

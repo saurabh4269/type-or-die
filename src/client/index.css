@@ -13,7 +13,7 @@
   --ink: #27241f; /* coal */
   --pencil: #756249; /* secondary text, 5.1:1 on paper */
   --spent: #9b9789; /* spent match heads (non-text) */
-  --stamp: #b83825; /* struck red, 5.05:1 on paper */
+  --stamp: #ac3426; /* struck red (Matchbook v2), 5.7:1 on paper */
   --stamp-dark: #8e2a1b;
   --good: #27241f;
   --line: rgba(39, 36, 31, 0.85);
@@ -267,27 +267,16 @@ button:disabled {
   font-weight: 600;
 }
 
-/* ---------- HUD ---------- */
-.hud {
+/* ---------- play head: sliver, one quiet row, prompt, idle-only fuse ---------- */
+.playhead {
   background: var(--paper);
 }
-.hud .secs {
-  font-family: var(--display);
-  font-weight: 800;
-  font-size: 64px;
-  line-height: 0.82;
-  font-variant-numeric: tabular-nums;
-  transition: color 300ms;
-}
-.hud.late .secs {
-  color: var(--stamp);
-}
-.runbar {
+.sliver {
   height: 3px;
   background: var(--hair);
   overflow: hidden;
 }
-.runbar > i {
+.sliver > i {
   display: block;
   height: 100%;
   width: 100%;
@@ -295,29 +284,70 @@ button:disabled {
   transform-origin: left;
   transform: scaleX(1);
 }
-.hud.late .runbar > i {
+.sliver.late > i {
   background: var(--stamp);
+}
+.fuse-row {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 110ms var(--ease-out),
+    opacity 110ms var(--ease-out),
+    padding 110ms var(--ease-out);
+}
+.fuse-row > div {
+  min-height: 0;
+}
+.idle .fuse-row {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  padding-top: 8px;
 }
 .fuse-text {
   font-family: var(--type);
-  font-size: 13px;
-  transition: color 120ms;
-}
-.fuse-text.hot {
-  color: var(--stamp);
+  font-size: 14px;
   font-weight: 700;
+  color: var(--stamp);
 }
 .matches .head {
   transition: fill 70ms linear;
 }
+.wordcount {
+  background: var(--paper);
+  color: var(--pencil);
+}
 
-/* compact HUD when the keyboard leaves little room */
-@media (max-height: 520px) {
-  .hud .secs {
-    font-size: 44px;
-  }
-  .hud-title {
-    display: none !important;
+/* idle dread: a red vignette closes in from all four edges, 2 s → 5 s of silence */
+.vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: min(1, calc(var(--dread) * 1.4));
+  box-shadow: inset 0 0 calc(24px + var(--dread) * 150px) calc(var(--dread) * 46px) rgba(172, 52, 38, 0.62);
+  transition: opacity 80ms linear;
+}
+
+/* the failure flood */
+.flood {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--stamp);
+  color: var(--paper);
+  animation: flood 140ms var(--ease-out) both;
+}
+.flood-ink {
+  background: var(--ink);
+}
+@keyframes flood {
+  from {
+    opacity: 0;
   }
 }
 
@@ -325,15 +355,15 @@ button:disabled {
 .writer {
   position: relative;
   font-family: var(--type);
-  font-size: 20px;
-  line-height: 1.55;
+  font-size: 22px;
+  line-height: 1.7;
   letter-spacing: 0;
   word-break: break-word;
   overflow-wrap: anywhere;
 }
 @media (min-width: 640px) {
   .writer {
-    font-size: 21px;
+    font-size: 24px;
   }
 }
 .writer .mirror,
@@ -352,10 +382,9 @@ button:disabled {
 .writer .mirror {
   min-height: 6.2em;
   color: var(--pencil);
-  /* idle dread: blur, fade, redden as silence grows (0 → 1 over five seconds) */
-  filter: blur(calc(var(--dread) * var(--dread) * 3.2px));
-  opacity: calc(1 - var(--dread) * 0.62);
-  will-change: filter, opacity;
+  /* idle dread: the draft fades toward faint grey as silence grows */
+  opacity: calc(1 - var(--dread) * 0.78);
+  transition: opacity 80ms linear;
 }
 .writer textarea {
   position: absolute;
@@ -375,18 +404,18 @@ button:disabled {
   -webkit-text-fill-color: var(--pencil);
 }
 .writer textarea::selection {
-  background: rgba(184, 56, 37, 0.18);
+  background: rgba(172, 52, 38, 0.18);
   -webkit-text-fill-color: transparent;
 }
 .w-ink,
 .w-dup {
-  color: color-mix(in srgb, var(--stamp) calc(var(--dread) * 100%), var(--ink));
+  color: color-mix(in srgb, #b9ae9c calc(var(--dread) * 100%), var(--ink));
 }
 .w-live {
-  color: color-mix(in srgb, var(--stamp) calc(var(--dread) * 100%), #4a443b);
+  color: color-mix(in srgb, #b9ae9c calc(var(--dread) * 100%), #4a443b);
 }
 .w-pencil {
-  color: color-mix(in srgb, var(--stamp) calc(var(--dread) * 100%), var(--pencil));
+  color: color-mix(in srgb, #b9ae9c calc(var(--dread) * 100%), var(--pencil));
   text-decoration: underline dotted rgba(117, 98, 73, 0.6);
   text-underline-offset: 5px;
 }
@@ -485,11 +514,11 @@ button:disabled {
 }
 
 .rise {
-  animation: rise 220ms var(--ease-out) both;
+  animation: rise 260ms var(--ease-out) both;
 }
 @keyframes rise {
   from {
-    transform: translateY(8px);
+    transform: translateY(36px);
     opacity: 0;
   }
 }
@@ -499,6 +528,29 @@ button:disabled {
 @keyframes fadein {
   from {
     opacity: 0;
+  }
+}
+
+.writers-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-size: 16px;
+}
+.writers-row > :first-child {
+  width: 92px;
+  flex: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .writers-row:hover {
+    background: var(--paper-2);
   }
 }
 
@@ -541,6 +593,10 @@ button:disabled {
     transition-duration: 1ms !important;
   }
   .writer .mirror {
-    filter: none;
+    opacity: 1;
+    --dread: 0 !important;
+  }
+  .vignette {
+    display: none;
   }
 }

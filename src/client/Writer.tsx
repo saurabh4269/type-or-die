@@ -10,11 +10,18 @@ import {
 } from 'react';
 import type { Outcome } from '../shared/api';
 import { FUSE_SECONDS, RUN_SECONDS } from '../shared/day';
-import { canonical, findBanned, isWord, tokenize, tokenAt, type Dictionary } from '../shared/words';
+import {
+  canonical,
+  findBanned,
+  isWord,
+  tokenize,
+  tokenAt,
+  type Dictionary,
+} from '../shared/words';
 import { MAX_TEXT } from '../shared/text';
 import { now, reducedMotion, vibrate } from './lib';
 import { clack, crackle, thock, thump, bell } from './sound';
-import { BannedStamp, Matches, WordStamp } from './ui';
+import { Matches } from './ui';
 
 export type RunEnd = {
   outcome: Outcome;
@@ -26,7 +33,7 @@ export type RunEnd = {
 type Phase = 'ready' | 'running' | 'letter' | 'silence' | 'survived';
 
 const WARN_AT = 2; // seconds of silence before the countdown text appears
-const DREAD_FROM = 0.5; // ordinary typing gaps stay crisp
+const DREAD_FROM = WARN_AT; // calm until you hesitate: dread runs from 2 s to 5 s of silence
 const MAX_INSERT = 24; // more than this in one input event = paste-like, rejected
 
 type Props = {
@@ -47,13 +54,19 @@ type Props = {
 };
 
 /** Renders text as coloured word spans for the mirror layer. */
-const inked = (text: string, dict: Dictionary | null, fogBefore: number, liveEnd: boolean): ReactNode[] => {
+const inked = (
+  text: string,
+  dict: Dictionary | null,
+  fogBefore: number,
+  liveEnd: boolean
+): ReactNode[] => {
   const out: ReactNode[] = [];
   const seen = new Set<string>();
   let pos = 0;
   const toks = tokenize(text);
   toks.forEach((t, i) => {
-    if (t.start > pos) out.push(<span key={`g${pos}`}>{text.slice(pos, t.start)}</span>);
+    if (t.start > pos)
+      out.push(<span key={`g${pos}`}>{text.slice(pos, t.start)}</span>);
     const word = text.slice(t.start, t.end);
     const live = liveEnd && i === toks.length - 1 && t.end === text.length;
     let cls: string;
@@ -71,7 +84,8 @@ const inked = (text: string, dict: Dictionary | null, fogBefore: number, liveEnd
     );
     pos = t.end;
   });
-  if (pos < text.length) out.push(<span key={`g${pos}`}>{text.slice(pos)}</span>);
+  if (pos < text.length)
+    out.push(<span key={`g${pos}`}>{text.slice(pos)}</span>);
   out.push(<span key="zw">{'​'}</span>);
   return out;
 };
@@ -87,7 +101,19 @@ const liveScore = (text: string, dict: Dictionary | null): number => {
   return seen.size;
 };
 
-export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, below, onStart, onEnd, scrollRef }: Props) => {
+export const Writer = ({
+  letter,
+  dict,
+  hardcore,
+  practice,
+  prompt,
+  meta,
+  top,
+  below,
+  onStart,
+  onEnd,
+  scrollRef,
+}: Props) => {
   const [phase, setPhase] = useState<Phase>('ready');
   const [text, setText] = useState('');
   const [fatal, setFatal] = useState<number | null>(null);
@@ -100,7 +126,6 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLElement | null>(null);
   const secsRef = useRef<HTMLSpanElement | null>(null);
-  const hudRef = useRef<HTMLDivElement | null>(null);
   const fuseRef = useRef<HTMLSpanElement | null>(null);
   const dreadRef = useRef(0);
   const [lit, setLit] = useState(5);
@@ -124,7 +149,10 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
       setPhase(outcome);
       taRef.current?.blur();
       const sheet = sheetRef.current;
-      if (sheet && outcome !== 'silence') sheet.style.setProperty('--dread', '0');
+      if (sheet) {
+        sheet.classList.remove('idle');
+        if (outcome === 'survived') sheet.style.setProperty('--dread', '0');
+      }
       if (outcome === 'silence') setLit(0);
       if (outcome === 'survived') {
         bell();
@@ -133,8 +161,13 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
         thump();
         vibrate(outcome === 'letter' ? 260 : [120, 80, 220]);
       }
-      const end: RunEnd = { outcome, seconds: Math.min(RUN_SECONDS, seconds), text: valueRef.current, fatalIndex };
-      const wait = reducedMotion() ? 450 : outcome === 'survived' ? 900 : 1150;
+      const end: RunEnd = {
+        outcome,
+        seconds: Math.min(RUN_SECONDS, seconds),
+        text: valueRef.current,
+        fatalIndex,
+      };
+      const wait = reducedMotion() ? 600 : outcome === 'survived' ? 900 : 720;
       window.setTimeout(() => onEnd(end), wait);
     },
     [onEnd]
@@ -148,13 +181,20 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
     const idle = (t - lastInput.current) / 1000;
     const left = Math.max(0, RUN_SECONDS - elapsed);
 
-    if (barRef.current) barRef.current.style.transform = `scaleX(${(left / RUN_SECONDS).toFixed(4)})`;
+    if (barRef.current)
+      barRef.current.style.transform = `scaleX(${(left / RUN_SECONDS).toFixed(4)})`;
     if (secsRef.current) secsRef.current.textContent = String(Math.ceil(left));
-    hudRef.current?.classList.toggle('late', left <= 10);
+    barRef.current?.parentElement?.classList.toggle('late', left <= 10);
 
     // Idle dread: the page blurs, fades and reddens as silence grows; one match burns per second.
-    const dread = Math.min(1, Math.max(0, (idle - DREAD_FROM) / (FUSE_SECONDS - DREAD_FROM)));
-    if (Math.abs(dread - dreadRef.current) > 0.008 || (dread === 0 && dreadRef.current !== 0)) {
+    const dread = Math.min(
+      1,
+      Math.max(0, (idle - DREAD_FROM) / (FUSE_SECONDS - DREAD_FROM))
+    );
+    if (
+      Math.abs(dread - dreadRef.current) > 0.008 ||
+      (dread === 0 && dreadRef.current !== 0)
+    ) {
       dreadRef.current = dread;
       sheetRef.current?.style.setProperty('--dread', dread.toFixed(3));
     }
@@ -167,12 +207,15 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
     const fuse = fuseRef.current;
     if (fuse) {
       const hot = idle >= WARN_AT;
-      const msg = hot ? `${Math.max(1, Math.ceil(FUSE_SECONDS - idle))}s before the page burns` : 'Keep typing';
-      if (fuse.textContent !== msg) fuse.textContent = msg;
-      fuse.classList.toggle('hot', hot);
+      const msg = `${Math.max(1, Math.ceil(FUSE_SECONDS - idle))}s until the page burns`;
+      if (hot && fuse.textContent !== msg) fuse.textContent = msg;
+      sheetRef.current?.classList.toggle('idle', hot);
     }
     // heartbeat haptics in the last 1.5 s of the fuse
-    const beat = idle > FUSE_SECONDS - 1.5 ? Math.floor((idle - (FUSE_SECONDS - 1.5)) / 0.6) + 1 : 0;
+    const beat =
+      idle > FUSE_SECONDS - 1.5
+        ? Math.floor((idle - (FUSE_SECONDS - 1.5)) / 0.6) + 1
+        : 0;
     if (beat > beats.current) {
       beats.current = beat;
       vibrate([30, 90, 30]);
@@ -202,7 +245,8 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
     const ta = taRef.current;
     if (!ta || !hardcore) return;
     const onBefore = (e: InputEvent) => {
-      if (phaseRef.current === 'running' && e.inputType.startsWith('delete')) e.preventDefault();
+      if (phaseRef.current === 'running' && e.inputType.startsWith('delete'))
+        e.preventDefault();
     };
     ta.addEventListener('beforeinput', onBefore);
     return () => ta.removeEventListener('beforeinput', onBefore);
@@ -212,7 +256,8 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
   useEffect(() => {
     if (!dict) return;
     try {
-      if (window.matchMedia('(pointer: fine)').matches) taRef.current?.focus({ preventScroll: true });
+      if (window.matchMedia('(pointer: fine)').matches)
+        taRef.current?.focus({ preventScroll: true });
     } catch {
       // ignore
     }
@@ -252,6 +297,7 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
       litRef.current = 5;
       setLit(5);
     }
+    sheetRef.current?.classList.remove('idle');
     if (dreadRef.current !== 0) {
       dreadRef.current = 0;
       sheetRef.current?.style.setProperty('--dread', '0');
@@ -284,7 +330,8 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
       if (sc) {
         const r = ta.getBoundingClientRect();
         const sr = sc.getBoundingClientRect();
-        if (r.bottom > sr.bottom - 24) sc.scrollTop += r.bottom - sr.bottom + 48;
+        if (r.bottom > sr.bottom - 24)
+          sc.scrollTop += r.bottom - sr.bottom + 48;
       }
     }
   };
@@ -292,7 +339,8 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
   const block = (e: { preventDefault: () => void }) => e.preventDefault();
 
   const running = phase === 'running';
-  const over = phase === 'letter' || phase === 'silence' || phase === 'survived';
+  const over =
+    phase === 'letter' || phase === 'silence' || phase === 'survived';
 
   // Death by banned letter: the page freezes at the fatal word, the fatal letter underlined.
   const frozen = useMemo(() => {
@@ -318,101 +366,138 @@ export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, be
   return (
     <div
       ref={sheetRef}
-      className={`paper sheet mx-auto w-full max-w-[720px] ${phase === 'silence' ? 'burnt' : ''} ${phase === 'survived' ? 'survived' : ''} ${running || over ? 'running' : ''}`}
+      className={`paper sheet mx-auto flex min-h-full w-full max-w-[720px] flex-col ${phase === 'silence' ? 'burnt' : ''} ${phase === 'survived' ? 'survived' : ''} ${running || over ? 'running' : ''}`}
       onClick={() => {
         if (!over) taRef.current?.focus();
       }}
     >
-      {/* HUD: always in the top rows, so the phone keyboard never covers it */}
-      <div ref={hudRef} className="hud sticky top-0 z-10 px-4 pt-3 sm:px-6">
-        <div className="hud-title flex items-center justify-between gap-3">
-          <span className="t-display text-[28px] leading-none">Type or Die</span>
-          <div className="flex items-center gap-2">{meta}</div>
-        </div>
-        <div className="hud-title rule mt-2" />
-        <div className="flex items-center gap-3 py-3">
-          <div className="min-w-[112px]" aria-label="seconds remaining">
-            <div className="flex items-baseline">
-              <span className="secs" ref={secsRef}>
-                {RUN_SECONDS}
-              </span>
-              <span className="t-display text-[44px] leading-none" aria-hidden="true">
-                s
-              </span>
-            </div>
-            <p className="smallcaps mt-1">remaining</p>
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[22px] font-bold leading-none tnum">
-              <span key={bump} className={bump ? 'bump' : ''} style={{ display: 'inline-block' }}>
-                {score}
-              </span>{' '}
-              {score === 1 ? 'word' : 'words'}
-            </p>
-            <p className="muted mt-1 text-[15px]">
-              unique{practice ? ' · practice' : ''}
-              {hardcore ? ' · hardcore' : ''}
-            </p>
-          </div>
-          <BannedStamp letter={letter} size={64} />
-        </div>
-        <div className="runbar" aria-hidden="true">
+      {/* a red vignette creeps in from every edge as silence grows */}
+      <div className="vignette" aria-hidden="true" />
+
+      <div className="playhead sticky top-0 z-10">
+        <div className="sliver" aria-hidden="true">
           <i ref={barRef} />
         </div>
-        <div className="flex items-center justify-between gap-3 py-2">
-          <Matches lit={lit} />
-          {over ? (
-            <WordStamp size={26} rot={-2} tone={phase === 'letter' ? 'stamp' : 'ink'}>
-              {phase === 'letter' ? `Typed ${L}` : phase === 'silence' ? 'Went quiet' : 'Survived.'}
-            </WordStamp>
-          ) : (
-            <span ref={fuseRef} className="fuse-text" aria-live="polite">
-              {phase === 'ready' ? '5s of silence = burn' : 'Keep typing'}
+        <div className="flex items-center justify-between gap-3 px-5 pt-3 sm:px-8">
+          <p
+            className="t-type text-[14px] tracking-[0.02em]"
+            aria-label="time remaining"
+          >
+            <b style={{ color: 'var(--stamp)' }}>NO {L}</b>
+            <span className="muted"> · </span>
+            <span className="tnum">
+              <span ref={secsRef}>{RUN_SECONDS}</span>s
             </span>
-          )}
+            {practice && <span className="muted"> · practice</span>}
+            {hardcore && <span className="muted"> · hardcore</span>}
+          </p>
+          <div className="flex items-center gap-2">{meta}</div>
         </div>
-        <div className="rule-soft" />
-      </div>
-
-      <div className="px-4 pb-6 pt-3 sm:px-6">
-        <p className="t-serif text-[24px] font-bold leading-[1.15]" style={{ color: 'var(--stamp)', textWrap: 'balance' }}>
+        <p
+          className="t-serif px-5 pt-1 text-[17px] italic leading-snug muted sm:px-8"
+          style={{ textWrap: 'balance' }}
+        >
           {prompt}
         </p>
-        <div className="chrome">{top}</div>
-
-        <div className="relative mt-4">
-          <div className="writer" style={{ minHeight: running ? '34vh' : undefined }}>
-            <div className="mirror" aria-hidden="true">
-              {mirror}
-            </div>
-            {!over && (
-              <textarea
-                ref={taRef}
-                aria-label={`Keep typing here, without the letter ${L}`}
-                placeholder={dict ? 'Start typing. The clock starts on your first key.' : 'Loading the dictionary…'}
-                readOnly={!dict}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="off"
-                spellCheck={false}
-                data-gramm="false"
-                data-gramm_editor="false"
-                data-enable-grammarly="false"
-                enterKeyHint="enter"
-                maxLength={MAX_TEXT}
-                onInput={onInput}
-                onPaste={block}
-                onDrop={block}
-                onCut={hardcore ? block : undefined}
-                onFocus={() => setFocused(true)}
-                onBlur={() => setFocused(false)}
-              />
-            )}
+        {/* the fuse: collapsed while you type, opens after 2 s of silence */}
+        <div className="fuse-row px-5 sm:px-8" aria-live="polite">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <Matches lit={lit} size={0.8} />
+            <span ref={fuseRef} className="fuse-text hot">
+              3s until the page burns
+            </span>
           </div>
-
         </div>
       </div>
-      <div className="chrome px-4 pb-6 sm:px-6">{below}</div>
+
+      <div className="chrome px-5 sm:px-8">{top}</div>
+
+      <div className="relative flex-1 px-5 pb-4 pt-6 sm:px-8">
+        <div
+          className="writer"
+          style={{ minHeight: running ? '30vh' : undefined }}
+        >
+          <div className="mirror" aria-hidden="true">
+            {mirror}
+          </div>
+          {!over && (
+            <textarea
+              ref={taRef}
+              aria-label={`Keep typing here, without the letter ${L}`}
+              placeholder={
+                dict
+                  ? 'Your first key starts the clock.'
+                  : 'Loading the dictionary…'
+              }
+              readOnly={!dict}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-gramm="false"
+              data-gramm_editor="false"
+              data-enable-grammarly="false"
+              enterKeyHint="enter"
+              maxLength={MAX_TEXT}
+              onInput={onInput}
+              onPaste={block}
+              onDrop={block}
+              onCut={hardcore ? block : undefined}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+            />
+          )}
+        </div>
+      </div>
+
+      <div className="chrome px-5 pb-6 sm:px-8">{below}</div>
+
+      {phase !== 'ready' && (
+        <div className="wordcount sticky bottom-0 z-10 px-5 py-2 sm:px-8">
+          <span
+            key={bump}
+            className={`t-type text-[13px] ${bump ? 'bump' : ''}`}
+            style={{ display: 'inline-block' }}
+          >
+            {score} unique {score === 1 ? 'word' : 'words'}
+          </span>
+        </div>
+      )}
+
+      {(phase === 'letter' || phase === 'silence') && (
+        <div className="flood" role="alert">
+          <div>
+            <p className="t-display text-[clamp(56px,17vw,120px)] leading-[0.88]">
+              {phase === 'letter' ? `You typed a ${L}.` : 'You went quiet.'}
+            </p>
+            {phase === 'letter' && fatal !== null && (
+              <p className="t-type mt-5 text-[22px]">
+                …
+                {(() => {
+                  const tok = tokenAt(text, fatal);
+                  const ws = tok ? tok.start : fatal;
+                  return text.slice(ws, fatal);
+                })()}
+                <span
+                  style={{
+                    textDecoration: 'underline 3px',
+                    textUnderlineOffset: 6,
+                  }}
+                >
+                  {text[fatal]}
+                </span>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+      {phase === 'survived' && (
+        <div className="flood flood-ink" role="status">
+          <p className="t-display text-[clamp(56px,17vw,120px)] leading-[0.88]">
+            Survived.
+          </p>
+        </div>
+      )}
     </div>
   );
 };

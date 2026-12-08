@@ -293,9 +293,7 @@ export const App = () => {
   // ---------- pieces of the start screen ----------
   const meta = (
     <>
-      <span className="t-type text-[13px] font-bold uppercase tracking-[0.04em]">
-        {isPracticeRun ? 'Practice' : 'Daily'} / {String(day.number).padStart(2, '0')}
-      </span>
+      <span className="t-type text-[13px] muted">No. {String(day.number).padStart(2, '0')}</span>
       <button
         type="button"
         onClick={(e) => {
