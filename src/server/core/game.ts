@@ -1,3 +1,4 @@
+import type { Integrity } from '../../shared/integrity';
 import { redis } from '@devvit/web/server';
 import type { DayStats, MyResult, Outcome, Piece, PlayerStats, Yesterday } from '../../shared/api';
 import { addDays, dayFor, FUSE_SECONDS, RUN_SECONDS } from '../../shared/day';
@@ -34,6 +35,9 @@ type StoredResult = {
   username: string;
   pinned: boolean;
   commented: boolean;
+  /** failed the typed-by-hand check: kept for its writer, left off every board */
+  flagged?: boolean;
+  flagReason?: string;
 };
 
 type WallPiece = { username: string; text: string; score: number; hardcore: boolean; ts: number };
@@ -85,6 +89,7 @@ const toMine = async (d: string, userId: string, s: StoredResult): Promise<MyRes
     percentile: of > 1 ? Math.round((below / (of - 1)) * 100) : null,
     pinned: s.pinned,
     commented: s.commented,
+    ...(s.flagged ? { flagged: true, rank: 0, of, percentile: null } : {}),
   };
 };
 
@@ -166,7 +171,8 @@ export const recordFirstRun = async (
   username: string,
   v: Extract<Verified, { ok: true }>,
   hardcore: boolean,
-  countsForStreak: boolean
+  countsForStreak: boolean,
+  integrity: Integrity = { flagged: false, reason: null }
 ): Promise<boolean> => {
   const stored: StoredResult = {
     score: v.score,
@@ -179,10 +185,14 @@ export const recordFirstRun = async (
     username,
     pinned: false,
     commented: false,
+    ...(integrity.flagged ? { flagged: true, flagReason: integrity.reason ?? 'flagged' } : {}),
   };
   const fresh = await redis.hSetNX(`r:${d}`, userId, JSON.stringify(stored));
   if (!fresh) return false;
   await redis.del(`st:${d}:${userId}`);
+  // A flagged page is the day's one counted attempt, but it scores nowhere: no board, no Wall,
+  // no Graveyard pile, no matchbook, no streak.
+  if (integrity.flagged) return true;
   // the matchbook collection: one cover per day played, survived or burnt
   await redis.hSet(`mb:${userId}`, { [d]: v.outcome });
 
@@ -237,7 +247,7 @@ export const wallVisible = async (d: string, id: string): Promise<boolean> => {
 export const pinToWall = async (d: string, userId: string): Promise<'ok' | 'not-survivor' | 'none'> => {
   const s = await readStored(d, userId);
   if (!s) return 'none';
-  if (s.outcome !== 'survived') return 'not-survivor';
+  if (s.outcome !== 'survived' || s.flagged) return 'not-survivor';
   const piece: WallPiece = { username: s.username, text: s.text, score: s.score, hardcore: s.hardcore, ts: Date.now() };
   await redis.hSet(`w:${d}`, { [userId]: JSON.stringify(piece) });
   await Promise.all([

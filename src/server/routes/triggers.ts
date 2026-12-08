@@ -4,6 +4,47 @@ import { context } from '@devvit/web/server';
 import { redis } from '@devvit/web/server';
 import { addDays, todayKey } from '../../shared/day';
 import { createDailyPostIfMissing, createPost, pinToTop } from '../core/post';
+import { classifyRun } from '../../shared/integrity';
+import type { ReplayOp } from '../../shared/replay';
+
+// Typed-by-hand audit: re-check every stored counted run of the last two weeks against the classifier
+// and log the verdicts. Read-only: it never re-flags a stored run.
+const auditRuns = async (): Promise<void> => {
+  let n = 0,
+    flagged = 0,
+    noOps = 0;
+  for (let back = 0; back < 14; back++) {
+    const d = addDays(todayKey(), -back);
+    const [runs, reps] = await Promise.all([
+      redis.hGetAll(`r:${d}`),
+      redis.hGetAll(`rp:${d}`),
+    ]);
+    for (const [uid, raw] of Object.entries(runs ?? {})) {
+      let text: string;
+      try {
+        text = (JSON.parse(raw) as { text: string }).text;
+      } catch {
+        continue;
+      }
+      n++;
+      const opsRaw = reps?.[uid];
+      if (!opsRaw) {
+        noOps++;
+        console.log(
+          `audit ${d} ${uid} chars=${text.length} ops=none (pre-capture)`
+        );
+        continue;
+      }
+      const ops = JSON.parse(opsRaw) as ReplayOp[];
+      const v = classifyRun(ops, text);
+      if (v.flagged) flagged++;
+      console.log(
+        `audit ${d} ${uid} chars=${text.length} ops=${ops.length} ${v.flagged ? 'FLAG ' + v.reason : 'human'}`
+      );
+    }
+  }
+  console.log(`audit total runs=${n} withOps=${n - noOps} flagged=${flagged}`);
+};
 
 export const triggers = new Hono();
 
@@ -21,7 +62,10 @@ triggers.post('/on-app-install', async (c) => {
     );
   } catch (error) {
     console.error(`Error creating post: ${error}`);
-    return c.json<TriggerResponse>({ status: 'error', message: 'Failed to create post' }, 400);
+    return c.json<TriggerResponse>(
+      { status: 'error', message: 'Failed to create post' },
+      400
+    );
   }
 });
 
@@ -43,9 +87,16 @@ triggers.post('/on-app-upgrade', async (c) => {
       const p = await createPost(d);
       seeded += ` + ${d} ${p.id}`;
     }
-    return c.json<TriggerResponse>({ status: 'success', message: `today ${today.id}${seeded}` }, 200);
+    await auditRuns().catch((e: unknown) => console.error('audit failed', e));
+    return c.json<TriggerResponse>(
+      { status: 'success', message: `today ${today.id}${seeded}` },
+      200
+    );
   } catch (error) {
     console.error('upgrade trigger failed', error);
-    return c.json<TriggerResponse>({ status: 'error', message: 'upgrade failed' }, 400);
+    return c.json<TriggerResponse>(
+      { status: 'error', message: 'upgrade failed' },
+      400
+    );
   }
 });

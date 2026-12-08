@@ -30,6 +30,8 @@ export type MyResult = {
   commented: boolean;
   /** a ghost replay of this run exists (counted runs recorded after capture shipped) */
   replay?: boolean;
+  /** looked pasted or dictated (src/shared/integrity.ts): shown to its writer, counted nowhere */
+  flagged?: boolean;
 };
 
 export type PlayerStats = {
@@ -81,6 +83,8 @@ export type FinishRequest = {
   hardcore: boolean;
   /** keystroke timing for ghost replays: ReplayOp[] (src/shared/replay.ts), validated server-side */
   keys?: unknown;
+  /** paste/dictation-like events the client refused during the run (logged only) */
+  suspect?: number;
 };
 
 export type FinishResponse = {
@@ -89,7 +93,7 @@ export type FinishResponse = {
   /** your counted result for the day (the first run), even after a practice run */
   mine: MyResult | null;
   /** this run as the server scored it */
-  run: { score: number; outcome: Outcome; seconds: number };
+  run: { score: number; outcome: Outcome; seconds: number; flagged: boolean };
   stats: DayStats;
   player: PlayerStats | null;
 };

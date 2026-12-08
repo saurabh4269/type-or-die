@@ -18,6 +18,7 @@ import type {
 } from '../../shared/api';
 import { dayFor, isDayKey, stripOf, todayKey } from '../../shared/day';
 import { maskProfanity, pieceComment, practiceComment, scoreComment } from '../../shared/text';
+import { classifyRun } from '../../shared/integrity';
 import { validReplay } from '../../shared/replay';
 import {
   getDayStats,
@@ -151,11 +152,12 @@ api.post('/finish', async (c) => {
     return c.json(fail(v.reason), 400);
   }
 
-  const counted = await recordFirstRun(d, user.userId, user.username, v, Boolean(body.hardcore), d === todayKey());
-  // ghost replays: keep the keystroke timing of counted runs only, if it plays back to the exact text
+  // ghost replays and the typed-by-hand check both read the keystroke ops; they must play back to the exact text
+  const ops = validReplay(body.keys, v.text, v.seconds);
+  const integrity = classifyRun(ops, v.text);
+  const counted = await recordFirstRun(d, user.userId, user.username, v, Boolean(body.hardcore), d === todayKey(), integrity);
   let replay = '';
-  if (counted) {
-    const ops = validReplay(body.keys, v.text, v.seconds);
+  if (counted && !integrity.flagged) {
     if (ops) {
       await redis.hSet(`rp:${d}`, { [user.userId]: JSON.stringify(ops) });
       // shared last words are read back from comments by username; this finds the replay from there
@@ -169,12 +171,14 @@ api.post('/finish', async (c) => {
     getPlayer(user.userId),
   ]);
   if (mine) mine.replay = (await replayIds(d)).has(user.userId);
-  console.log(`finish ${d} u/${user.username} ${v.outcome} ${v.score}w ${v.seconds}s${counted ? '' : ' (practice)'}${replay}`);
+  const flag = integrity.flagged ? ` FLAGGED(${integrity.reason})` : '';
+  const sus = typeof body.suspect === 'number' && body.suspect > 0 ? ` refused=${body.suspect}` : '';
+  console.log(`finish ${d} u/${user.username} ${v.outcome} ${v.score}w ${v.seconds}s${counted ? '' : ' (practice)'}${replay}${flag}${sus}`);
   return c.json<FinishResponse>({
     type: 'finish',
     practice: !counted,
     mine,
-    run: { score: v.score, outcome: v.outcome, seconds: v.seconds },
+    run: { score: v.score, outcome: v.outcome, seconds: v.seconds, flagged: integrity.flagged },
     stats,
     player,
   });
@@ -308,6 +312,7 @@ api.post('/comment', async (c) => {
   if (!body || body.dayKey !== d) return c.json(fail('This post is for a different day.'), 400);
   const mine = await getMine(d, user.userId);
   if (!mine) return c.json(fail('Write today’s page first.'), 400);
+  if (mine.flagged && body.kind !== 'practice') return c.json(fail('This page was flagged as pasted or dictated, so it can’t be shared.'), 400);
 
   const day = dayFor(d);
   const player = await getPlayer(user.userId);

@@ -33,6 +33,8 @@ export type RunEnd = {
   fatalIndex: number | null;
   /** keystroke timing for ghost replays (null if the run overflowed the cap) */
   keys: ReplayOp[] | null;
+  /** paste/dictation-like events refused during the run */
+  suspect: number;
 };
 
 type Phase = 'ready' | 'running' | 'letter' | 'silence' | 'survived';
@@ -40,6 +42,9 @@ type Phase = 'ready' | 'running' | 'letter' | 'silence' | 'survived';
 const WARN_AT = 2; // seconds of silence before the countdown text appears
 const DREAD_FROM = WARN_AT; // calm until you hesitate: dread runs from 2 s to 5 s of silence
 const MAX_INSERT = 24; // more than this in one input event = paste-like, rejected
+/** two or more words in one input event: a phrase, not a keystroke or a swiped word */
+const MULTI_WORD = /\S\s+\S/;
+const BLOCKED_INPUT = new Set(['insertFromPaste', 'insertFromPasteAsQuotation', 'insertFromDrop', 'insertFromYank', 'insertFromDictation']);
 
 type Props = {
   letter: string;
@@ -145,6 +150,8 @@ export const Writer = ({
   const lastInput = useRef(0);
   // ghost-replay capture: one op per accepted input event (src/shared/replay.ts)
   const keysRef = useRef<ReplayOp[]>([]);
+  /** refused paste-like or dictation-like events this run (logged by the server, not scored) */
+  const suspectRef = useRef(0);
   const keysOverflow = useRef(false);
   const lastOpAt = useRef(0);
   const history = useRef<{ len: number; t: number }[]>([]);
@@ -180,6 +187,7 @@ export const Writer = ({
         text: valueRef.current,
         fatalIndex,
         keys: keysOverflow.current ? null : keysRef.current,
+        suspect: suspectRef.current,
       };
       const wait = reducedMotion() ? 600 : outcome === 'survived' ? 1100 : CHAR_MS + 700;
       window.setTimeout(() => onEnd(end), wait);
@@ -264,6 +272,23 @@ export const Writer = ({
     []
   );
 
+  // Typed by hand only: refuse paste, drop, dictation and multi-word replacements before they land.
+  // Swipe typing and predictive text insert one word (plus a space) per event and stay allowed.
+  useEffect(() => {
+    const ta = taRef.current;
+    if (!ta) return;
+    const onBefore = (e: InputEvent) => {
+      const t = e.inputType;
+      const multi = typeof e.data === 'string' && MULTI_WORD.test(e.data);
+      if (BLOCKED_INPUT.has(t) || ((t === 'insertReplacementText' || t === 'insertText') && multi)) {
+        e.preventDefault();
+        suspectRef.current++;
+      }
+    };
+    ta.addEventListener('beforeinput', onBefore);
+    return () => ta.removeEventListener('beforeinput', onBefore);
+  }, []);
+
   // Hardcore: block deletions at the source where the browser lets us.
   useEffect(() => {
     const ta = taRef.current;
@@ -302,7 +327,16 @@ export const Writer = ({
     if (v.length > MAX_TEXT) v = v.slice(0, MAX_TEXT);
 
     // Paste-like bulk insertions are refused (swipe typing inserts one word at a time).
-    if (v.length - prev.length > MAX_INSERT) return revert(ta);
+    if (v.length - prev.length > MAX_INSERT) {
+      suspectRef.current++;
+      return revert(ta);
+    }
+    // ...and so are phrases (dictation and text shortcuts on browsers without beforeinput types).
+    const ins = diffOp(0, prev, v)[3];
+    if (MULTI_WORD.test(ins)) {
+      suspectRef.current++;
+      return revert(ta);
+    }
     // Hardcore: the page only ever grows at the end.
     if (hardcore && p === 'running' && !v.startsWith(prev)) return revert(ta);
 

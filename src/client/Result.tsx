@@ -114,6 +114,8 @@ type ResultProps = {
   collection: CollectedBook[];
   /** a practice run written after the official one: shown as a small row, never as the headline */
   practiceRun?: RunView | null;
+  /** the run just finished failed the typed-by-hand check */
+  flagged?: boolean;
   onWatchPractice?: (() => void) | null;
 };
 
@@ -151,14 +153,22 @@ export const Result = (p: ResultProps) => {
 
   // one short line: where this page stands
   let rankLine: ReactNode = null;
-  if (p.practice) rankLine = counted ? <>Practice · official run: <b>{counted.score} words</b></> : <>Practice · not on the board</>;
+  if (p.flagged || (!p.practice && counted?.flagged))
+    rankLine = (
+      <span style={{ color: 'var(--stamp)' }}>
+        {p.practice
+          ? 'Flagged: this practice looked pasted or dictated. Only pages typed by hand count.'
+          : 'Flagged: looked pasted or dictated, so this page doesn’t count today. Type it by hand tomorrow.'}
+      </span>
+    );
+  else if (p.practice) rankLine = counted ? <>Practice · official run: <b>{counted.score} words</b></> : <>Practice · not on the board</>;
   else if (loggedOut) rankLine = <>Log in to put your page on the board.</>;
   else if (counted) rankLine = counted.of <= 1 ? <>First writer {p.isToday ? 'today' : 'on this page'}.</> : <><b>#{counted.rank}</b> of {counted.of} {p.isToday ? 'today' : 'on this page'}</>;
   else if (p.saving) rankLine = <>Saving your page…</>;
 
   const primary = (() => {
     if (loggedOut) return { label: 'Log in to save your page', act: p.onLogin, hint: null };
-    if (p.practice || !counted) return { label: 'Practice again', act: p.onPractice, hint: null };
+    if (p.practice || !counted || counted.flagged) return { label: 'Practice again', act: p.onPractice, hint: null };
     if (counted.outcome === 'survived') {
       if (counted.pinned) return { label: 'See it on the Wall', act: p.onWall, hint: null };
       return { label: 'Pin it to the Wall', act: () => setPreviewPin(true), hint: 'You’ll see it before it goes up.' };
@@ -216,12 +226,12 @@ export const Result = (p: ResultProps) => {
                 ▶ Watch your run
               </button>
             )}
-            {!loggedOut && counted && !p.practice && counted.outcome !== 'survived' && counted.commented && (
+            {!loggedOut && counted && !counted.flagged && !p.practice && counted.outcome !== 'survived' && counted.commented && (
               <button type="button" className="btn btn-ghost" onClick={() => (myComment ? openComment(myComment) : p.onComment('piece'))}>
                 {myComment ? 'View my comment' : 'Share another line'}
               </button>
             )}
-            {!loggedOut && counted && !p.practice && counted.outcome === 'survived' && (
+            {!loggedOut && counted && !counted.flagged && !p.practice && counted.outcome === 'survived' && (
               <button type="button" className="btn btn-ghost" onClick={() => p.onComment('piece')}>
                 Post my piece
               </button>
@@ -236,7 +246,7 @@ export const Result = (p: ResultProps) => {
                 Practice run
               </button>
             )}
-            {!loggedOut && counted && !p.practice && (
+            {!loggedOut && counted && !counted.flagged && !p.practice && (
               <button type="button" className="btn btn-ghost" onClick={() => p.onComment('score')}>
                 Comment my score
               </button>

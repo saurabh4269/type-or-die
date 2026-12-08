@@ -81,6 +81,7 @@ export const App = () => {
   const [dict, setDict] = useState<Dictionary | null>(null);
   const [dictError, setDictError] = useState(false);
   const [tab, setTab] = useState<Tab>('write');
+  const [runFlagged, setRunFlagged] = useState(false);
   const [hardcore, setHardcore] = useState(storage.get('tt:hardcore') === '1');
   const [writing, setWriting] = useState(false); // a Writer is mounted (vs. a result)
   const [running, setRunning] = useState(false); // the clock is ticking
@@ -195,6 +196,7 @@ export const App = () => {
               : prev
           );
           setRunPractice(r.practice || isPractice);
+          setRunFlagged(Boolean(r.run.flagged));
           if (!r.practice && r.mine) setRun(fromMine(r.mine));
         })
         .catch((e: unknown) => {
@@ -227,6 +229,7 @@ export const App = () => {
       setRunning(false);
       setRun(view);
       setRunPractice(practice);
+      setRunFlagged(false);
       setPracticeShared(false);
       setStory(true);
       setPinFromStory(false);
@@ -242,6 +245,7 @@ export const App = () => {
           fatalIndex: end.fatalIndex,
           hardcore: runHardcore.current,
           keys: end.keys,
+          suspect: end.suspect,
         },
         practice
       );
@@ -341,6 +345,7 @@ export const App = () => {
       <p className="t-type mt-4 text-[13px]" style={{ color: 'var(--stamp)' }}>
         Don’t type {L}. Don’t stop for 5 seconds.
       </p>
+      <p className="t-type mt-1 text-[12px] muted">Typed by hand only: paste and voice typing don’t count.</p>
     </div>
   );
 
@@ -458,6 +463,7 @@ export const App = () => {
               day={day}
               run={run}
               practice={runPractice}
+              flagged={runFlagged}
               counted={counted}
               username={username}
               isToday={init?.isToday ?? true}
@@ -482,6 +488,7 @@ export const App = () => {
         {tab === 'write' && !writing && run && !story && (
           <div className="mx-auto max-w-[720px] pb-6">
             <Result
+              flagged={runFlagged}
               openPinPreview={pinFromStory}
               collection={init?.collection ?? []}
               day={day}

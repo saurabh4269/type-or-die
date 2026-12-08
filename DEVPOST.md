@@ -41,6 +41,7 @@ Also on every page: a row of matches for the week (lit = survived, burnt = died)
 - **Devvit Web** (React 19, Vite, Hono, Tailwind 4), with an inline feed card and an expanded game view.
 - **Scheduler** posts each page at 00:01 UTC and pins it. **postData** ties each post to its own day, so old pages still work. **Redis** holds the boards, fatal-word counts, the Wall, hearts, streaks, replays and each player's matchbook collection.
 - **Server-side verification**: the same tokenizer and dictionary run on the server. It checks the banned letter, plausibility and a server-side start time before anything reaches the board.
+- **Typed by hand only**: paste and voice typing don't count. The client refuses paste, drop, dictation and multi-word insertions (swipe typing and predictive text still work), and the server replays each run's recorded keystrokes and flags pages that arrived in phrase-sized chunks or with machine-regular timing. A flagged page is shown to its writer and counts nowhere.
 - **Ghost replays**: each run is stored as timed edits (`[dt, pos, del, ins]`). The server accepts them only if they play back to exactly the verified text, within the run's time.
 - **Senses**: a small WebAudio synth with a voice cap, a limiter, gesture unlock, a remembered mute and visibility suspend. There are no audio files.
 - **Art**: one FLUX.2-pro matchbook cover per scheduled prompt, about 40 KB each as WebP. The burnt version, the banner, the stamp and every word on the art are drawn in code over the same image.

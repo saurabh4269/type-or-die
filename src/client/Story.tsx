@@ -14,6 +14,8 @@ export const Story = (p: {
   day: Day;
   run: RunView;
   practice: boolean;
+  /** this run failed the typed-by-hand check */
+  flagged?: boolean;
   counted: MyResult | null;
   username: string | null;
   isToday: boolean;
@@ -61,7 +63,7 @@ export const Story = (p: {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const official = !p.practice && p.counted;
+  const official = !p.practice && p.counted && !p.counted.flagged;
   const len = run.lastWords.text.trim().length;
 
   // card 3's one action
@@ -148,6 +150,13 @@ export const Story = (p: {
         </div>
       )}
       <p className="smallcaps mt-3">{died ? 'Your famous last words' : 'Your closing line'}</p>
+      {p.flagged && (
+        <p className="t-type mt-3 text-[14px] leading-snug" style={{ color: 'var(--stamp)' }}>
+          {p.practice
+            ? 'Flagged: this practice looked pasted or dictated. Only pages typed by hand count.'
+            : 'Flagged: looked pasted or dictated, so this page doesn’t count today. Type it by hand tomorrow.'}
+        </p>
+      )}
       {p.practice && p.counted && (
         <div className="mt-4 flex items-center gap-4">
           <Matchbook dayKey={day.dayKey} outcome={p.counted.outcome} width={88} label={false} tilt={-3} />
@@ -328,11 +337,11 @@ export const Story = (p: {
             <ArrowIcon />
           </button>
         ) : null}
-        {i === 0 && died && p.practice && p.counted && p.counted.outcome !== 'survived' && !p.counted.commented ? (
+        {i === 0 && died && p.practice && p.counted && !p.counted.flagged && p.counted.outcome !== 'survived' && !p.counted.commented ? (
           <button type="button" className="btn btn-ghost w-full" onClick={p.onShare}>
             Share your official last words
           </button>
-        ) : i === 0 && died && p.practice && p.onSharePractice ? (
+        ) : i === 0 && died && p.practice && !p.flagged && p.onSharePractice ? (
           <button type="button" className="btn btn-ghost w-full" onClick={p.onSharePractice}>
             Comment these last words
           </button>
