@@ -23,8 +23,9 @@ Type or Die is a daily writing game that lives inside a Reddit post. Every day t
 - No settings or external services are needed. The app uses Redis for game data and makes no outside network calls.
 
 ## Links
+- Play now (demo post, today's page): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
 - App listing: https://developers.reddit.com/apps/type-or-die
-- Demo subreddit (public): https://www.reddit.com/r/TypeOrDieGame/
+- Demo subreddit (public): https://www.reddit.com/r/TypeOrDieGame/ (a new page is posted and pinned there every day at 00:01 UTC; open the pinned post)
 - Demo post (today's page, No. 8, Tue Dec 8, no V): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
 - Earlier pages: No. 7 (Mon, no Q) https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/ · No. 6 (Sun, no E) https://www.reddit.com/r/TypeOrDieGame/comments/1yfzpew/
 - Development subreddit (playtests): r/type_or_die_dev
@@ -196,6 +197,7 @@ Everything here was written on 2026-12-08, inside the submission period. The fir
 - **20:19–21:19 IST:** the Matchbook redesign (v0.0.10), the round-2 writing screen with idle dread and the red flood (v0.0.11), daily variety (cover colourways, edition numbers, the match strip, the tomorrow teaser and backfilled archive pages, v0.0.12), then fixes from two review rounds: share-first result buttons, real shared last words in the Graveyard and on the Wall, practice-only copy, and soft-keyboard hardening (v0.0.13–0.0.16).
 
 - **21:46–22:15 IST:** the senses pass (sound, pressure, char-away death), ghost replays, the matchbook-of-the-day covers and collection, and Graveyard tombstones (v0.0.22–0.0.24).
+- **22:20–23:40 IST:** iPhone simulator checks and three rounds of fixes from cold judge reviews: real-calendar match strip on archive pages (v0.0.26), a button on every death card and practice-vs-official comparisons (v0.0.27), a bigger matchbook and last-words quote on the first story card plus "Share your official last words" from a practice death (v0.0.28), and a "Start typing" call to action at the top of the Wall (v0.0.29). The subreddit got its icon, banners, colours and sidebar.
 
 Each version was uploaded with `devvit upload`, installed on r/TypeOrDieGame and checked in Safari at phone and desktop widths; the screenshots in `media/` are from those checks.
 

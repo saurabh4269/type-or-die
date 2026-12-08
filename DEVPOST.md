@@ -84,7 +84,7 @@ All of it was written on 2026-12-08, during the submission period, starting from
 - **Morning:** the server and the writing engine.
 - **Afternoon:** the public demo subreddit.
 - **Evening:** the matchbook redesign, daily variety and two review rounds (v0.0.9 to v0.0.16).
-- **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and two rounds of fixes from cold reviews (v0.0.26 at 22:40 IST, v0.0.27 at 23:14 IST).
+- **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and two rounds of fixes from cold reviews (v0.0.26 at 22:40 IST, v0.0.27 at 23:14 IST), then a third: a bigger matchbook and last-words quote on the first story card (v0.0.28, 23:26 IST) and a "Start typing" call to action at the top of the Wall (v0.0.29, 23:38 IST). The subreddit got its burning-match icon, matchbook banners and charcoal-and-red colours the same hour.
 
 We uploaded every version and checked it on real Reddit. See the README for the timeline.
 
