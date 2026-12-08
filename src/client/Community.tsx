@@ -177,7 +177,7 @@ export const SharedLines = ({ lines, letter, title }: { lines: SharedLine[]; let
     <ul className="mt-2 flex flex-col gap-3">
       {lines.map((l) => (
         <li key={l.permalink}>
-          <p className="t-serif text-[19px] leading-snug">
+          <p className="shared-line t-serif text-[19px] leading-snug">
             <FatalLine line={l.line.startsWith('…') ? l.line : `…${l.line}`} letter={letter} died={Boolean(l.word)} />
           </p>
           <p className="t-type mt-1 flex flex-wrap items-center gap-x-2 text-[12px] muted">

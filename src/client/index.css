@@ -507,7 +507,8 @@ button:disabled {
   letter-spacing: -0.005em;
   overflow-wrap: anywhere;
 }
-.quote .fatal {
+.quote .fatal,
+.shared-line .fatal {
   color: var(--stamp);
   text-decoration: underline 0.09em var(--stamp);
   text-underline-offset: 0.12em;

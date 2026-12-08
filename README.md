@@ -16,7 +16,15 @@ Every screenshot is from the real app on Reddit in Safari, showing real runs by 
 
 **Every day looks like a new day** (v0.0.12, real Reddit, 400 px window). Three consecutive daily posts, each playable: No. 6 (Sun, coal cover, no E, not played yet), No. 7 (Mon, navy, no Q, the player survived with 93 words) and No. 8 (Tue, oxblood, no V, the player died on "leav"). The match strip under each letter shows that player's days up to that post: lit match = survived, burnt match = died, dashed outline = no run, "?" = the next day, never revealed. (These three shots are v0.0.12; v0.0.13 drops the days before the first page and ends the strip at the post's own day.)
 
-![three consecutive days side by side](media/typeordie-390-three-days-side-by-side-20261208-2050-daily.png)
+![three consecutive days side by side](media/typeordie-390-three-days-side-by-side-20261208-2215-fixes.png)
+
+v0.0.14–0.0.15 on real Reddit (400 px window): the art band is smaller and tinted in each day's cover colour; the strip starts at the first daily page, ends at the post's own day plus "?", and carries a one-line legend.
+
+| No. 6 start screen (unplayed) | Returning player, after sharing | Graveyard: shared last line, labelled buckets | Quiet Wall leads with yesterday + shared words |
+|---|---|---|---|
+| ![start](media/typeordie-390-no6-start-20261208-2215-fixes.png) | ![result](media/typeordie-390-no8-result-20261208-2215-fixes.png) | ![graveyard](media/typeordie-390-no8-graveyard-20261208-2215-fixes.png) | ![wall](media/typeordie-390-no8-wall-20261208-2215-fixes.png) |
+
+The earlier three-day shot (v0.0.12, uneven crops) is `media/typeordie-390-three-days-side-by-side-20261208-2050-daily.png`.
 
 | Writing (390 px) | Dread at 3 s (390 px) | "You went quiet." flood (390 px) | Typed-V result (390 px) |
 |---|---|---|---|
@@ -78,8 +86,9 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
   - **Share your famous last words** for the fallen (always the primary, with Visit the Graveyard and Practice run next to it).
 
   Below it, **Today's writers** links to the Wall (top pinned line) and the Graveyard (deadliest word). Secondary actions: Comment my score, Post my piece, Practice run.
+- **Shared last words**: when a player shares their famous last words as a comment, the app reads those real comments back from the post (cached 60 s). The Graveyard shows each full last line with the fatal letter underlined and a link to the comment, and a quiet Wall (fewer than two pieces) leads with yesterday's Wordsmith and today's shared lines instead of an empty box.
 - **The Wall**: today's survivors' pieces with username, word count and a skull for hardcore. Hearts (one per person, not on your own piece), sort by Most loved / Newest, Report, and a moderator-only Remove/Approve. Pieces with 3+ reports hide until a moderator decides. A light profanity mask applies on display.
-- **The Graveyard**: the words that killed people today, as tombstones, a histogram of death times in 5-second buckets plus survivors, and a breakdown of letter deaths vs stopping.
+- **The Graveyard**: the words that killed people today, as tombstones, a histogram of death times in 5-second buckets plus survivors (each occupied bucket is spelled out, e.g. "1 died at 10–14 s"), and a breakdown of letter deaths vs stopping.
 - **Yesterday ribbon**: yesterday's letter, prompt and stats, plus **Wordsmith of the day** (yesterday's most-hearted Wall piece).
 - **Hardcore mode** (opt-in): no backspace, and words blur 2 seconds after you type them. Earns a skull on the Wall.
 - **Comments, the allowed way**: the app posts one pinned prompt comment per daily post. *Comment my score* replies to it as the player, after a preview. If the player adds their own line, or shares their piece or last words, it goes top-level as the player. Nothing is ever posted automatically or required.
