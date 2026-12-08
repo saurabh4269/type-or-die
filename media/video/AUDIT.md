@@ -12,3 +12,12 @@ Files: `typeordie_v2-in-a-world_16x9.mp4` (1920x1080), `typeordie_v2-in-a-world_
 | Fire, embers, candle glow, shake | **Added in the edit**. The red flood and "You went quiet." / "V caught you." screens under them are the app's own. |
 | Voice | **AI**: Azure OpenAI gpt-4o-mini-tts, voice "onyx", directed as a movie-trailer narrator; pitched down 8% with light echo. |
 | Sound | Match strike, keystroke clicks, heartbeat, booms, fire roar and drone are **synthesised** in numpy. No music, no samples. |
+| Length | 51.3 s, both cuts. 16:9 1920x1080 and 9:16 1080x1920, H.264 + AAC, loudness-normalised to -14 LUFS. |
+| Speech-to-text check (gpt-4o-transcribe on the final 16:9 mix) | Word for word: "In a world without the letter V, one writer, one blank page, sixty seconds. Keep typing. Stop for five seconds and the page burns. Type the forbidden letter and you never finish the word. Every burnt page leaves a ghost. Every keystroke replayed. Some pages survive. Most do not. Tomorrow a new letter falls. Type or die. A new page every day on R slash type or die game." The first mix buried the voice under the effects; the effects are now ducked under the voice. |
+
+Not yet done: nobody has watched it end to end with sound. It was checked only through this transcript and contact sheets (one frame every 3 s for 16:9, every 4.5 s for 9:16).
+
+## Upload description (paste)
+Type or Die is a daily writing game on Reddit: keep typing for 60 seconds. Stop for 5, or type today's banned letter, and your page burns. A new page and a new banned letter every day at r/TypeOrDieGame.
+
+Disclosures: all app footage is real screen recording of the live game on Reddit (practice runs, typed by an automated keystroke script); parts are sped up (3.3x, 1.8x, 1.25x). The narrator voice is AI-generated (Azure OpenAI gpt-4o-mini-tts). The speedrun timer, fire and embers are added in the edit, and the sound effects are synthesised.

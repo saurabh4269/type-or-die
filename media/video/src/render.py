@@ -105,13 +105,15 @@ crack = np.zeros(N, np.float32)
 for k in range(int(DUR * 25)):
     a = int(rng.random() * (N - 2000)); crack[a:a + 400] += hp(rng.standard_normal(400)) * np.exp(-np.arange(400) / 60) * rng.random()
 sfx += (roar * 0.35 + crack * 0.25) * lvs
-mix = voice * 1.0 + sfx * 0.8
+venv = lp(np.abs(voice), 2400); duck = 1 - 0.75 * np.clip(venv / 0.015, 0, 1)
+mix = voice * 1.7 + sfx * 0.4 * duck
 mix = mix[:int(DUR * SR)]; mix = mix / max(1.0, np.abs(mix).max() / 0.95)
 with wave.open(os.path.join(OUT, 'mix.wav'), 'w') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
 with wave.open(os.path.join(OUT, 'voice.wav'), 'w') as w:
     w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(voice[:int(DUR * SR)], -1, 1) * 32767).astype(np.int16).tobytes())
 
+if MODE == 'audio': print('audio only', round(DUR, 2)); sys.exit()
 # ---------------- layout ----------------
 if MODE == 'h':
     W, H = 1920, 1080; PH = 1000; PW = round(800 * PH / 1446); PX, PY = 1240, 40
