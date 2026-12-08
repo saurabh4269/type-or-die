@@ -251,15 +251,18 @@ export const CoverArt = ({
   weekday,
   className = '',
   style,
+  position,
 }: {
   src: string;
   bg: string;
   weekday: number;
   className?: string;
   style?: CSSProperties;
+  /** override the per-day crop (e.g. a frame that must show the matches) */
+  position?: string;
 }) => (
   <div className={`relative overflow-hidden ${className}`} style={style} aria-hidden="true">
-    <img src={src} alt="" className="art absolute inset-0 h-full" style={{ objectPosition: CROPS[weekday % 7] }} />
+    <img src={src} alt="" className="art absolute inset-0 h-full" style={{ objectPosition: position ?? CROPS[weekday % 7] }} />
     <div className="absolute inset-0" style={{ background: bg, mixBlendMode: 'color', opacity: 0.85 }} />
   </div>
 );
