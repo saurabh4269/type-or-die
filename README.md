@@ -36,24 +36,24 @@ All runs are real and typed at human speed. One account has played, so every boa
 - **Found and fixed on Reddit:** on a heavily loaded desktop Safari, the expanded view took 10+ s to open, or did not open at all, after **Start typing**. If nothing opens within 6 s, the button now changes to "Not opening? Play right here" and runs the game inside the post. If `requestExpandedMode` throws, the game opens inline straight away, as the Devvit docs recommend.
 
 ## How to play
-1. Open today's **Type or Die No. N** post. The feed card shows the rule, today's banned letter in a red stamp, the prompt (e.g. *"Convince a pigeon to move out of your way."*), this week's letters, and real stats from today's writers.
+1. Open today's **Type or Die No. N** post. The feed card shows the rule, today's banned letter in giant type, the prompt (e.g. *"Convince a pigeon to move out of your way."*), and real stats from today's writers.
 2. Tap **Start typing**, tap the page, and type. The clock starts on your first key.
 3. **Don't stop.** After 2 seconds of silence the page's edges start to char. At 5 seconds it burns and you're out.
-4. **Don't type today's letter**, anywhere, in any case. Accented letters count too (é counts as e). One slip and the letter balloons, a stamp slams, and your words crumble.
+4. **Don't type today's letter**, anywhere, in any case. Accented letters count too (é counts as e). One slip and the page freezes with the fatal letter underlined in red.
 5. Survive 60 seconds. Your score is the number of **different real words** you wrote, checked against a 173k-word dictionary. Mashing keys scores nothing, and repeating a word scores once.
 6. **Your first run each day counts** for the daily board. Later runs are practice.
 
 Difficulty follows letter frequency through the week: **Monday** bans a rare letter (Q, Z, J, X), and so on up the curve to **Sunday, which is always E**.
 
 ## Every feature
-- **Feed card** (inline, 512 px, no scrolling and no gestures): the Don't Stop rule, today's twist stamp, the prompt, the week's letter curve, real stats ("12 wrote · 41% survived · deadliest word: 'every'"). After you play it shows your own result.
-- **Writing screen**: typewriter paper. Recognised words ink in; unknown words stay pencil-grey with a dotted underline. A live unique-word counter, a 60-second clock ring, and the fuse (charring edges, a heartbeat pulse, a "keep typing!" whisper, Android haptics). Everything else hides while you write.
+- **Feed card** (inline, 512 px, no scrolling and no gestures): a coal masthead, a matchbook illustration, today's banned letter in giant type (88 px), the prompt, the one-line rule ("Write for 60 seconds. Type V or pause for 5 seconds and your page burns."), real stats ("12 wrote · 41% survived · deadliest word: 'every'"), and one **Start typing** button. After you play it shows your own result.
+- **Writing screen**: a nearly empty page with the HUD pinned in the top rows, so the phone keyboard never covers it: a huge seconds timer, the unique-word count, a red **NO V** block, a thin 60-second bar, five match heads, and the prompt. Recognised words ink in; unknown words stay grey with a dotted underline. **Idle dread:** the moment you hesitate, your text starts to blur, fade and turn red, one match burns out per second of silence, and at 2 s the fuse reads "3s before the page burns". Typing again snaps it back. Android haptics pulse in the last 1.5 s.
 - **Three endings**:
-  - *Typed the letter*: the fatal letter balloons, a TYPED A V stamp slams, and the text crumbles letter by letter.
-  - *Stopped*: the page burns to ash and gets a YOU STOPPED stamp.
-  - *Survived*: a bell, then your draft is typeset as a clean card ("60 seconds, never stopped, not a single V").
+  - *Typed the letter*: the page freezes, the fatal letter is underlined in red inside its word, and the card shows your famous last words in big type ("…Just mo**v**"), then "Typed V at 0:23." and "The fatal word didn't count."
+  - *Went quiet*: the text blurs to nothing, all five matches are spent, and the card reads "Went quiet at 0:42."
+  - *Survived*: "Survived." and "60 seconds without V.", with your full piece in a card.
 - **Result card** (one screen): score, rank and percentile among today's first runs, day streak and best, today's survival rate and deadliest word, and **one** primary action:
-  - **Pin it to the Wall** for survivors;
+  - **Pin it to the Wall** for survivors (a preview sheet shows exactly what goes public before you confirm);
   - **Share famous last words** for the fallen.
 
   Secondary actions: Comment my score, Post my piece, Practice run.
@@ -62,8 +62,8 @@ Difficulty follows letter frequency through the week: **Monday** bans a rare let
 - **Yesterday ribbon**: yesterday's letter, prompt and stats, plus **Wordsmith of the day** (yesterday's most-hearted Wall piece).
 - **Hardcore mode** (opt-in): no backspace, and words blur 2 seconds after you type them. Earns a skull on the Wall.
 - **Comments, the allowed way**: the app posts one pinned prompt comment per daily post. *Comment my score* replies to it as the player, after a preview. If the player adds their own line, or shares their piece or last words, it goes top-level as the player. Nothing is ever posted automatically or required.
-- **Sound** (off by default): typewriter clacks, a thock per new word, a bell, a stamp thump, fire crackle. All synthesised with WebAudio, with no audio files.
-- **Accessibility**: WCAG AA contrast on the paper (ink 14.7:1, pencil-grey 5.2:1, stamp red 5.4:1, white on the red button 5.9:1), `prefers-reduced-motion` respected, labelled controls, keyboard-friendly.
+- **Sound** (off by default): typewriter clacks, a thock per new word, a bell, a dull thump, and a crackle each time a match burns out. All synthesised with WebAudio, with no audio files.
+- **Accessibility**: WCAG AA contrast on the paper (coal 13.5:1, secondary brown 5.1:1, struck red 5.05:1, paper on the red NO-letter block 5.05:1), pinch-zoom allowed, 20 px writing text so iOS never zooms the input, `prefers-reduced-motion` respected, labelled controls, keyboard-friendly.
 - **Logged-out players** can play a full run. Saving prompts Reddit login (`showLoginPrompt`).
 - **Old posts** keep their own day and letter and say "Today's letter is waiting" with a link.
 
@@ -114,7 +114,7 @@ Everything players see is real: every count, percentile, deadliest word, histogr
 Everything here was written on 2026-12-08 during the submission period, starting from the official `reddit/devvit-template-react` scaffold (via our own `upvote-grid` reference app's config). The game design, content (prompts and the weekday letter curve), input engine, server and art direction are all new.
 
 ## AI assistance disclosure
-This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed by the team. The agent wrote most of the code, the prompts and the docs under human direction and review. The game concept ("Don't Stop" plus a daily banned letter) came from the team.
+This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed by the team. The agent wrote most of the code, the prompts and the docs under human direction and review. The matchbook theme illustration (`src/client/assets/matchbook.webp`) was generated with an image model; the UI is hand-built in React and CSS (no generated UI images ship). The game concept ("Don't Stop" plus a daily banned letter) came from the team.
 
 ## License
 BSD-3-Clause (template license). ENABLE word list: public domain.

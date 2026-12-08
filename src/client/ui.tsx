@@ -1,37 +1,57 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-/** The banned letter in a red rubber-stamp ring with a slash. */
+/** The banned letter as a struck-red "NO V" block. `size` is the block's height in px. */
 export const BannedStamp = ({
   letter,
   size,
-  slam = false,
-  rot = -8,
+  outline = false,
   style,
 }: {
   letter: string;
   size: number;
   slam?: boolean;
   rot?: number;
+  outline?: boolean;
   style?: CSSProperties;
 }) => (
   <div
-    className={`stamp-ring ${slam ? 'slam' : ''}`}
+    className={`noletter ${outline ? 'outline' : ''}`}
     role="img"
-    aria-label={`Banned letter ${letter.toUpperCase()}`}
-    style={
-      {
-        width: size,
-        height: size,
-        fontSize: size,
-        '--rot': `${rot}deg`,
-        transform: `rotate(${rot}deg)`,
-        ...style,
-      } as CSSProperties
-    }
+    aria-label={`No letter ${letter.toUpperCase()}`}
+    style={{ width: Math.round(size * 1.1), height: size, fontSize: size, ...style }}
   >
-    <span className="letter" style={{ fontSize: '0.62em', transform: 'translateY(0.04em)' }}>{letter.toUpperCase()}</span>
-    <span className="slash" aria-hidden="true" />
+    <span className="no" aria-hidden="true">NO</span>
+    <span className="l" aria-hidden="true">{letter.toUpperCase()}</span>
   </div>
+);
+
+/** Five match heads = five seconds of silence. `lit` heads are still unburnt. */
+export const Matches = ({ lit, size = 1 }: { lit: number; size?: number }) => (
+  <svg
+    className="matches"
+    width={95 * size}
+    height={26 * size}
+    viewBox="0 0 95 26"
+    role="img"
+    aria-label={`${lit} of 5 matches left`}
+  >
+    {[0, 1, 2, 3, 4].map((i) => {
+      const x = 9 + i * 18;
+      const on = i < lit;
+      return (
+        <g key={i}>
+          <line x1={x} y1={8} x2={x - 4} y2={25} stroke="var(--ink)" strokeWidth={2.6} strokeLinecap="round" />
+          <circle className="head" cx={x} cy={6} r={5} fill={on ? 'var(--stamp)' : 'var(--spent)'} />
+        </g>
+      );
+    })}
+  </svg>
+);
+
+export const ArrowIcon = ({ size = 26 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 13h19M15 6l7 7-7 7" />
+  </svg>
 );
 
 export const WordStamp = ({

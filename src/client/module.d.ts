@@ -12,3 +12,8 @@ declare module '*?url' {
   const url: string;
   export default url;
 }
+
+declare module '*.webp' {
+  const content: string;
+  export default content;
+}

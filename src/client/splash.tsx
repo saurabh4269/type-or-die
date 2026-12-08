@@ -4,9 +4,10 @@ import { context, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
-import { DIFFICULTY, dayFor, fmtClock, isDayKey, prettyDay, todayKey, weekOf, WEEKDAY_NAMES } from '../shared/day';
+import { dayFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { api } from './lib';
-import { BannedStamp } from './ui';
+import { ArrowIcon } from './ui';
+import art from './assets/matchbook.webp';
 
 const postDay = (): string => {
   const data = context?.postData as { dayKey?: unknown } | undefined;
@@ -69,79 +70,64 @@ export const Splash = () => {
           : `You went quiet at ${fmtClock(mine.seconds)} · ${mine.score} words`;
   }
 
-  const week = weekOf(dayKey);
+  const isToday = dayKey === todayKey();
+  const no = String(day.number).padStart(2, '0');
 
   return (
-    <div className="desk flex h-screen items-center justify-center overflow-hidden px-3 py-3">
-      <div
-        className="paper flex h-full max-h-[488px] w-full max-w-[560px] flex-col px-5 py-4"
-        style={{ transform: 'rotate(-0.6deg)' }}
-      >
-        <div className="flex items-center justify-between gap-3">
-          <p className="smallcaps">
-            No. {day.number} · {prettyDay(dayKey)}
-          </p>
-          <p className="smallcaps" style={{ color: day.weekday === 0 ? 'var(--stamp)' : undefined }}>
-            {DIFFICULTY[day.weekday]} twist
-          </p>
-        </div>
+    <div className="flex h-screen flex-col overflow-hidden" style={{ background: 'var(--paper)' }}>
+      <header className="masthead h-[52px] flex-none px-4 sm:px-5">
+        <h1 className="title text-[38px] sm:text-[42px]">Type or Die</h1>
+        <p className="meta">
+          {isToday ? 'Daily' : prettyDay(dayKey)} / {no}
+        </p>
+      </header>
 
-        <div className="flex min-h-0 flex-1 flex-col justify-center py-1">
-          <h1 className="t-serif text-[clamp(34px,10vw,46px)] font-semibold italic leading-[0.95] tracking-tight">
-            Type or Die
-          </h1>
-          <p className="mt-2 text-[15px] leading-snug">
-            Keep typing for 60 seconds. <b>Stop for 5 and your page burns.</b>
-          </p>
-        </div>
+      <img
+        src={art}
+        alt=""
+        aria-hidden="true"
+        className="art min-h-0 flex-[1_1_150px]"
+        style={{ maxHeight: 170, objectPosition: '50% 58%' }}
+      />
 
-        <div className="flex items-center gap-4 rounded px-3 py-2" style={{ background: 'rgba(233,223,202,.6)' }}>
-          <BannedStamp letter={day.letter} size={84} slam rot={-9} style={{ flex: 'none' }} />
-          <div className="min-w-0">
-            <p className="smallcaps" style={{ color: 'var(--stamp)' }}>
-              {dayKey === todayKey() ? 'Today’s twist' : 'This page’s twist'}
+      <div className="flex flex-none flex-col px-4 pb-3 pt-3 sm:px-5">
+        <div className="flex items-start gap-4 sm:gap-6">
+          <div className="flex-none">
+            <p className="eyebrow">Banned letter</p>
+            <p
+              className="t-display mt-1 text-[88px] leading-[0.8]"
+              aria-label={`Banned letter ${L}`}
+              style={{ minWidth: '0.62em' }}
+            >
+              {L}
             </p>
-            <p className="text-[15px] font-bold leading-tight">
-              No letter {L}. Type one and you’re out.
-            </p>
-            <p className="t-type mt-1 text-[14px] leading-snug" style={{ textWrap: 'balance' }}>
-              Prompt: “{day.prompt}”
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow">{isToday ? 'Today’s prompt' : 'This page’s prompt'}</p>
+            <p
+              className="t-display mt-1 line-clamp-3 text-[25px] leading-[1.02] sm:text-[28px]"
+              style={{ textWrap: 'balance' }}
+            >
+              {day.prompt}
             </p>
           </div>
         </div>
 
-        <div className="mt-3 flex justify-between gap-1" aria-hidden="true">
-          {week.map((d) => {
-            const on = d.dayKey === dayKey;
-            return (
-              <span key={d.dayKey} className="flex flex-1 flex-col items-center">
-                <span
-                  className="t-stamp grid place-items-center rounded-full text-[13px]"
-                  style={{
-                    width: 24,
-                    height: 24,
-                    color: on ? 'var(--stamp)' : 'var(--pencil)',
-                    border: on ? '2px solid var(--stamp)' : '1px dashed rgba(117,107,94,.45)',
-                  }}
-                >
-                  {d.letter.toUpperCase()}
-                </span>
-                <span className="smallcaps" style={{ fontSize: 8 }}>
-                  {WEEKDAY_NAMES[d.weekday]}
-                </span>
-              </span>
-            );
-          })}
-        </div>
-
         <div className="rule mt-3" />
-        <p className="mt-2 line-clamp-2 text-[13px] leading-snug" style={{ color: mineLine ? 'var(--ink)' : 'var(--pencil)' }}>
+        <p className="mt-2 text-[15px] leading-snug sm:text-[16px]">
+          Write for 60 seconds. Type {L} or pause for 5 seconds and your page burns.
+        </p>
+        <p
+          className="t-type mt-1 truncate text-[12px] leading-snug"
+          style={{ color: mineLine ? 'var(--ink)' : 'var(--pencil)' }}
+          title={mineLine ? statsLine : undefined}
+        >
           {mineLine ?? statsLine}
         </p>
-        {mineLine && <p className="truncate text-[12px] muted">{statsLine}</p>}
 
-        <button type="button" onClick={slow ? playInline : open} className="btn btn-stamp mt-3 w-full">
-          {slow ? 'Not opening? Play right here' : mine ? 'See your page & the Wall' : 'Start typing'}
+        <button type="button" onClick={slow ? playInline : open} className="btn btn-stamp btn-cta mt-2 w-full">
+          <span>{slow ? 'Not opening? Play right here' : mine ? 'See your page & the Wall' : 'Start typing'}</span>
+          <ArrowIcon />
         </button>
       </div>
     </div>

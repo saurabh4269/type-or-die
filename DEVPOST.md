@@ -6,8 +6,8 @@
 There's a well-known kind of writing app that deletes everything if you stop typing for five seconds. It's terrifying, and it works: you stop editing yourself and just write. We wanted that adrenaline in a Reddit post, shared by a whole community every day. The plain version gets old fast, and anyone can mash keys. So each day adds one twist: a **banned letter**. Monday's is something rare like Q. By Sunday it's **E**. That one rule turns panic typing into a skill game, and it makes everyone's output funny to read.
 
 ## What it does
-- Each day the app posts a new page with a prompt ("Convince a pigeon to move out of your way") and a banned letter in a red rubber stamp.
-- You write for 60 seconds. Stop for 5 and the page chars from the edges inward, then burns. Type the banned letter, anywhere and in any case, and it balloons in red, a stamp slams down, and your words crumble.
+- Each day the app posts a new page with a prompt ("Convince a pigeon to move out of your way") and a banned letter set in giant type on the feed card.
+- You write for 60 seconds. Hesitate and your words start to blur, fade and redden while five match heads burn out, one per second; at 5 seconds the page is gone. Type the banned letter, anywhere and in any case, and the page freezes with that letter underlined in red: your famous last words.
 - Your score is the number of **different real words** you wrote, checked against a public-domain dictionary of 173k words, so mashing keys scores nothing. The server re-scores every run.
 - One result card shows your score, your percentile among today's writers, your streak, and the community reveal: today's survival rate and the **deadliest word**.
 - **The Wall**: survivors pin their 60-second pieces, Reddit hearts them, and yesterday's most-loved piece becomes **Wordsmith of the day**.
@@ -47,4 +47,4 @@ devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wo
 - Code: games/tongue-tied (public repository link pending approval)
 
 ## AI assistance
-Built with an AI coding agent (Claude) under the team's direction. See the README for the disclosure.
+Built with an AI coding agent (Claude) under the team’s direction. The matchbook theme illustration was generated with an image model; the UI is hand-built. See the README for the full disclosure.

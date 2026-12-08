@@ -4,7 +4,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
   type ReactNode,
   type RefObject,
@@ -13,9 +12,9 @@ import type { Outcome } from '../shared/api';
 import { FUSE_SECONDS, RUN_SECONDS } from '../shared/day';
 import { canonical, findBanned, isWord, tokenize, tokenAt, type Dictionary } from '../shared/words';
 import { MAX_TEXT } from '../shared/text';
-import { now, rand, reducedMotion, vibrate } from './lib';
+import { now, reducedMotion, vibrate } from './lib';
 import { clack, crackle, thock, thump, bell } from './sound';
-import { BannedStamp, WordStamp } from './ui';
+import { BannedStamp, Matches, WordStamp } from './ui';
 
 export type RunEnd = {
   outcome: Outcome;
@@ -26,16 +25,19 @@ export type RunEnd = {
 
 type Phase = 'ready' | 'running' | 'letter' | 'silence' | 'survived';
 
-const FUSE_START = 2; // seconds of silence before the edges start to char
+const WARN_AT = 2; // seconds of silence before the countdown text appears
+const DREAD_FROM = 0.5; // ordinary typing gaps stay crisp
 const MAX_INSERT = 24; // more than this in one input event = paste-like, rejected
-const RING = 2 * Math.PI * 19;
 
 type Props = {
   letter: string;
   dict: Dictionary | null;
   hardcore: boolean;
   practice: boolean;
-  /** chrome shown above the bar before the run (masthead, prompt) */
+  prompt: string;
+  /** right side of the title row (edition, sound toggle) */
+  meta: ReactNode;
+  /** notices under the prompt before the run */
   top: ReactNode;
   /** chrome below the page before the run (hint, hardcore switch) */
   below: ReactNode;
@@ -85,7 +87,7 @@ const liveScore = (text: string, dict: Dictionary | null): number => {
   return seen.size;
 };
 
-export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, onEnd, scrollRef }: Props) => {
+export const Writer = ({ letter, dict, hardcore, practice, prompt, meta, top, below, onStart, onEnd, scrollRef }: Props) => {
   const [phase, setPhase] = useState<Phase>('ready');
   const [text, setText] = useState('');
   const [fatal, setFatal] = useState<number | null>(null);
@@ -96,10 +98,13 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
 
   const taRef = useRef<HTMLTextAreaElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
-  const ringRef = useRef<SVGCircleElement | null>(null);
+  const barRef = useRef<HTMLElement | null>(null);
   const secsRef = useRef<HTMLSpanElement | null>(null);
-  const clockRef = useRef<HTMLDivElement | null>(null);
-  const whisperRef = useRef<HTMLDivElement | null>(null);
+  const hudRef = useRef<HTMLDivElement | null>(null);
+  const fuseRef = useRef<HTMLSpanElement | null>(null);
+  const dreadRef = useRef(0);
+  const [lit, setLit] = useState(5);
+  const litRef = useRef(5);
 
   const valueRef = useRef('');
   const phaseRef = useRef<Phase>('ready');
@@ -119,10 +124,8 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
       setPhase(outcome);
       taRef.current?.blur();
       const sheet = sheetRef.current;
-      if (sheet) {
-        sheet.classList.remove('pulse');
-        if (outcome === 'survived') sheet.style.setProperty('--burn', '0');
-      }
+      if (sheet && outcome !== 'silence') sheet.style.setProperty('--dread', '0');
+      if (outcome === 'silence') setLit(0);
       if (outcome === 'survived') {
         bell();
         vibrate([20, 60, 20]);
@@ -131,7 +134,7 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
         vibrate(outcome === 'letter' ? 260 : [120, 80, 220]);
       }
       const end: RunEnd = { outcome, seconds: Math.min(RUN_SECONDS, seconds), text: valueRef.current, fatalIndex };
-      const wait = reducedMotion() ? 500 : outcome === 'survived' ? 1100 : 1900;
+      const wait = reducedMotion() ? 450 : outcome === 'survived' ? 900 : 1150;
       window.setTimeout(() => onEnd(end), wait);
     },
     [onEnd]
@@ -145,18 +148,29 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
     const idle = (t - lastInput.current) / 1000;
     const left = Math.max(0, RUN_SECONDS - elapsed);
 
-    if (ringRef.current) ringRef.current.style.strokeDashoffset = String(RING * (1 - left / RUN_SECONDS));
+    if (barRef.current) barRef.current.style.transform = `scaleX(${(left / RUN_SECONDS).toFixed(4)})`;
     if (secsRef.current) secsRef.current.textContent = String(Math.ceil(left));
-    clockRef.current?.classList.toggle('late', left <= 10);
+    hudRef.current?.classList.toggle('late', left <= 10);
 
-    const burn = Math.min(1, Math.max(0, (idle - FUSE_START) / (FUSE_SECONDS - FUSE_START)));
-    const sheet = sheetRef.current;
-    if (sheet) {
-      sheet.style.setProperty('--burn', burn.toFixed(3));
-      sheet.classList.toggle('pulse', idle > FUSE_SECONDS - 1.5 && !reducedMotion());
+    // Idle dread: the page blurs, fades and reddens as silence grows; one match burns per second.
+    const dread = Math.min(1, Math.max(0, (idle - DREAD_FROM) / (FUSE_SECONDS - DREAD_FROM)));
+    if (Math.abs(dread - dreadRef.current) > 0.008 || (dread === 0 && dreadRef.current !== 0)) {
+      dreadRef.current = dread;
+      sheetRef.current?.style.setProperty('--dread', dread.toFixed(3));
     }
-    if (whisperRef.current) whisperRef.current.style.opacity = idle > 2.4 ? '1' : '0';
-    if (burn > 0 && rand() < 0.08) crackle();
+    const heads = Math.max(0, Math.min(5, FUSE_SECONDS - Math.floor(idle)));
+    if (heads !== litRef.current) {
+      if (heads < litRef.current) crackle();
+      litRef.current = heads;
+      setLit(heads);
+    }
+    const fuse = fuseRef.current;
+    if (fuse) {
+      const hot = idle >= WARN_AT;
+      const msg = hot ? `${Math.max(1, Math.ceil(FUSE_SECONDS - idle))}s before the page burns` : 'Keep typing';
+      if (fuse.textContent !== msg) fuse.textContent = msg;
+      fuse.classList.toggle('hot', hot);
+    }
     // heartbeat haptics in the last 1.5 s of the fuse
     const beat = idle > FUSE_SECONDS - 1.5 ? Math.floor((idle - (FUSE_SECONDS - 1.5)) / 0.6) + 1 : 0;
     if (beat > beats.current) {
@@ -234,6 +248,14 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
     }
     lastInput.current = t;
     beats.current = 0;
+    if (litRef.current !== 5) {
+      litRef.current = 5;
+      setLit(5);
+    }
+    if (dreadRef.current !== 0) {
+      dreadRef.current = 0;
+      sheetRef.current?.style.setProperty('--dread', '0');
+    }
     if (hardcore) history.current.push({ len: v.length, t });
 
     valueRef.current = v;
@@ -272,166 +294,125 @@ export const Writer = ({ letter, dict, hardcore, practice, top, below, onStart, 
   const running = phase === 'running';
   const over = phase === 'letter' || phase === 'silence' || phase === 'survived';
 
-  // Death by banned letter: everything but the fatal letter crumbles away.
-  const crumbs = useMemo(() => {
+  // Death by banned letter: the page freezes at the fatal word, the fatal letter underlined.
+  const frozen = useMemo(() => {
     if (phase !== 'letter' || fatal === null) return null;
     const tok = tokenAt(text, fatal);
-    const end = tok ? tok.end : fatal + 1;
-    const shown = text.slice(0, end);
-    // group characters by word so the falling letters keep the original line breaks
-    const nodes: ReactNode[] = [];
-    let word: ReactNode[] = [];
-    const flush = (k: number) => {
-      if (word.length) nodes.push(<span key={`w${k}`} className="crumb-word">{word}</span>);
-      word = [];
-    };
-    Array.from(shown).forEach((ch, i) => {
-      if (i === fatal) {
-        word.push(
-          <span key={i} className="fatal-letter">
-            {ch}
-          </span>
-        );
-        return;
-      }
-      if (ch === '\n' || ch === ' ') {
-        flush(i);
-        nodes.push(ch === '\n' ? <br key={i} /> : <span key={i}> </span>);
-        return;
-      }
-      const dist = Math.abs(i - fatal);
-      const style = {
-        '--dx': `${(rand() - 0.5) * 120}px`,
-        '--r': `${(rand() - 0.5) * 540}deg`,
-        '--delay': `${650 + Math.min(900, dist * 9) + rand() * 120}ms`,
-      } as CSSProperties;
-      word.push(
-        <span key={i} className="crumb" style={style}>
-          {ch}
-        </span>
-      );
-    });
-    flush(shown.length);
-    return nodes;
+    const ws = tok ? tok.start : fatal;
+    const we = tok ? tok.end : fatal + 1;
+    return [
+      <span key="a" className="dim-rest">
+        {text.slice(0, ws)}
+      </span>,
+      <span key="w" className="w-ink" style={{ fontWeight: 700 }}>
+        {text.slice(ws, fatal)}
+        <span className="fatal-letter">{text[fatal]}</span>
+        {text.slice(fatal + 1, we)}
+      </span>,
+    ];
   }, [phase, fatal, text]);
 
-  const mirror = crumbs ?? inked(text, dict, hardcore ? fogBefore : 0, running);
+  const mirror = frozen ?? inked(text, dict, hardcore ? fogBefore : 0, running);
+  const L = letter.toUpperCase();
 
   return (
     <div
       ref={sheetRef}
-      className={`paper sheet mx-auto w-full max-w-[720px] ${phase === 'silence' ? 'burnt' : ''} ${running || over ? 'running' : ''}`}
+      className={`paper sheet mx-auto w-full max-w-[720px] ${phase === 'silence' ? 'burnt' : ''} ${phase === 'survived' ? 'survived' : ''} ${running || over ? 'running' : ''}`}
       onClick={() => {
         if (!over) taRef.current?.focus();
       }}
     >
-      <div className="chrome px-5 pt-5 sm:px-8 sm:pt-7">{top}</div>
-
-      {/* the bar: sticky while writing */}
-      <div
-        className="sticky top-0 z-10 flex items-center gap-3 px-5 py-2 sm:px-8"
-        style={{
-          background: running ? 'linear-gradient(var(--paper) 78%, rgba(244,236,220,0))' : 'transparent',
-        }}
-      >
-        <div className="clock" ref={clockRef} aria-label="time left">
-          <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
-            <circle className="track" cx="23" cy="23" r="19" strokeWidth="3" fill="none" />
-            <circle
-              ref={ringRef}
-              className="hand"
-              cx="23"
-              cy="23"
-              r="19"
-              strokeWidth="3"
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={RING}
-              strokeDashoffset={0}
-            />
-          </svg>
-          <span className="secs" ref={secsRef}>
-            {RUN_SECONDS}
-          </span>
+      {/* HUD: always in the top rows, so the phone keyboard never covers it */}
+      <div ref={hudRef} className="hud sticky top-0 z-10 px-4 pt-3 sm:px-6">
+        <div className="hud-title flex items-center justify-between gap-3">
+          <span className="t-display text-[28px] leading-none">Type or Die</span>
+          <div className="flex items-center gap-2">{meta}</div>
         </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
-            <span key={bump} className={`t-type text-[26px] font-bold leading-none ${bump ? 'bump' : ''}`} style={{ display: 'inline-block' }}>
-              {score}
+        <div className="hud-title rule mt-2" />
+        <div className="flex items-center gap-3 py-3">
+          <div className="min-w-[112px]" aria-label="seconds remaining">
+            <div className="flex items-baseline">
+              <span className="secs" ref={secsRef}>
+                {RUN_SECONDS}
+              </span>
+              <span className="t-display text-[44px] leading-none" aria-hidden="true">
+                s
+              </span>
+            </div>
+            <p className="smallcaps mt-1">remaining</p>
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[22px] font-bold leading-none tnum">
+              <span key={bump} className={bump ? 'bump' : ''} style={{ display: 'inline-block' }}>
+                {score}
+              </span>{' '}
+              {score === 1 ? 'word' : 'words'}
+            </p>
+            <p className="muted mt-1 text-[15px]">
+              unique{practice ? ' · practice' : ''}
+              {hardcore ? ' · hardcore' : ''}
+            </p>
+          </div>
+          <BannedStamp letter={letter} size={64} />
+        </div>
+        <div className="runbar" aria-hidden="true">
+          <i ref={barRef} />
+        </div>
+        <div className="flex items-center justify-between gap-3 py-2">
+          <Matches lit={lit} />
+          {over ? (
+            <WordStamp size={26} rot={-2} tone={phase === 'letter' ? 'stamp' : 'ink'}>
+              {phase === 'letter' ? `Typed ${L}` : phase === 'silence' ? 'Went quiet' : 'Survived.'}
+            </WordStamp>
+          ) : (
+            <span ref={fuseRef} className="fuse-text" aria-live="polite">
+              {phase === 'ready' ? (focused ? 'Clock starts on your first key' : '5 matches = 5 seconds') : 'Keep typing'}
             </span>
-            <span className="muted text-sm">{score === 1 ? 'word' : 'words'}</span>
-            {practice && <span className="smallcaps ml-1">· practice</span>}
-            {hardcore && <span className="smallcaps ml-1" style={{ color: 'var(--stamp)' }}>· hardcore</span>}
-          </div>
-          <div
-            ref={whisperRef}
-            className="whisper text-sm"
-            style={{ opacity: 0, transition: 'opacity 200ms' }}
-            aria-live="polite"
-          >
-            {focused ? 'keep typing! the page is catching fire' : 'tap the page to keep typing!'}
-          </div>
-        </div>
-        {phase !== 'ready' && <BannedStamp letter={letter} size={44} rot={-10} />}
-      </div>
-
-      <div className="relative px-5 pb-6 sm:px-8 sm:pb-8">
-        <div className="writer" style={{ minHeight: running ? '42vh' : undefined }}>
-          <div className="mirror" aria-hidden="true">
-            {mirror}
-          </div>
-          {!over && (
-            <textarea
-              ref={taRef}
-              aria-label={`Keep typing here, without the letter ${letter.toUpperCase()}`}
-              placeholder={
-                dict
-                  ? `Tap here and start typing. The clock starts on your first key.`
-                  : 'Sharpening pencils…'
-              }
-              readOnly={!dict}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              data-gramm="false"
-              data-gramm_editor="false"
-              data-enable-grammarly="false"
-              enterKeyHint="enter"
-              maxLength={MAX_TEXT}
-              onInput={onInput}
-              onPaste={block}
-              onDrop={block}
-              onCut={hardcore ? block : undefined}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
-            />
           )}
         </div>
-
-        {phase === 'letter' && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <WordStamp size={36} rot={-12}>
-              Typed a {letter.toUpperCase()}
-            </WordStamp>
-          </div>
-        )}
-        {phase === 'silence' && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <WordStamp size={36} rot={-6} tone="ink">
-              You stopped
-            </WordStamp>
-          </div>
-        )}
-        {phase === 'survived' && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center">
-            <WordStamp size={40} rot={-7} tone="good">
-              Survived
-            </WordStamp>
-          </div>
-        )}
+        <div className="rule-soft" />
       </div>
-      <div className="chrome px-5 pb-6 sm:px-8">{below}</div>
+
+      <div className="px-4 pb-6 pt-3 sm:px-6">
+        <p className="t-serif text-[21px] leading-[1.18]" style={{ color: 'var(--stamp)', textWrap: 'balance' }}>
+          {prompt}
+        </p>
+        <div className="chrome">{top}</div>
+
+        <div className="relative mt-4">
+          <div className="writer" style={{ minHeight: running ? '34vh' : undefined }}>
+            <div className="mirror" aria-hidden="true">
+              {mirror}
+            </div>
+            {!over && (
+              <textarea
+                ref={taRef}
+                aria-label={`Keep typing here, without the letter ${L}`}
+                placeholder={dict ? 'Start typing. The clock starts on your first key.' : 'Loading the dictionary…'}
+                readOnly={!dict}
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
+                enterKeyHint="enter"
+                maxLength={MAX_TEXT}
+                onInput={onInput}
+                onPaste={block}
+                onDrop={block}
+                onCut={hardcore ? block : undefined}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+              />
+            )}
+          </div>
+
+        </div>
+      </div>
+      <div className="chrome px-4 pb-6 sm:px-6">{below}</div>
     </div>
   );
 };

@@ -82,7 +82,7 @@ const PieceCard = ({
 
   return (
     <article className="card relative px-4 pb-3 pt-4" style={piece.hidden ? { opacity: 0.6, outline: '2px dashed var(--stamp)' } : undefined}>
-      <p className="t-serif whitespace-pre-wrap text-[16px] leading-relaxed">{piece.text.trim()}</p>
+      <p className="typeset">{piece.text.trim()}</p>
       <div className="mt-3 flex items-end gap-2 text-[13px]">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
@@ -193,10 +193,10 @@ export const Wall = ({
     <section aria-label="The Wall">
       <header className="mb-3 flex items-end justify-between gap-3">
         <div>
-          <h2 className="t-serif text-[28px] italic leading-none" style={{ color: 'var(--paper)' }}>
+          <h2 className="t-display text-[40px] leading-none">
             The Wall
           </h2>
-          <p className="mt-1 text-[13px]" style={{ color: 'rgba(244,236,220,.7)' }}>
+          <p className="muted mt-1 text-[14px]">
             {isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Sixty seconds each, not one {letter.toUpperCase()}.
           </p>
         </div>
@@ -211,8 +211,9 @@ export const Wall = ({
               className="whitespace-nowrap rounded px-2 py-1"
               style={{
                 border: 0,
-                background: sort === s ? 'var(--paper)' : 'transparent',
-                color: sort === s ? 'var(--ink)' : 'rgba(244,236,220,.75)',
+                background: sort === s ? 'var(--ink)' : 'transparent',
+                color: sort === s ? 'var(--paper)' : 'var(--ink)',
+                boxShadow: sort === s ? undefined : 'inset 0 0 0 1px var(--hair)',
               }}
             >
               {s === 'hearts' ? 'Most loved' : 'Newest'}
@@ -220,15 +221,15 @@ export const Wall = ({
           ))}
         </div>
       </header>
-      {error && <p style={{ color: 'var(--paper)' }}>{error}</p>}
+      {error && <p >{error}</p>}
       {!data && !error && (
-        <p className="t-type" style={{ color: 'var(--paper)' }}>
+        <p className="t-type" >
           Reading the Wall <Spinner />
         </p>
       )}
       {data && data.pieces.length === 0 && (
         <div className="card px-5 py-8 text-center">
-          <p className="t-serif text-lg italic">No survivors yet.</p>
+          <p className="t-display text-[30px]">No survivors yet.</p>
           <p className="muted mt-1 text-[14px]">The Wall is waiting for its first piece. Survive 60 seconds and pin yours.</p>
         </div>
       )}
@@ -257,22 +258,22 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
 
   return (
     <section aria-label="The Graveyard">
-      <h2 className="t-serif text-[28px] italic leading-none" style={{ color: 'var(--paper)' }}>
+      <h2 className="t-display text-[40px] leading-none">
         The Graveyard
       </h2>
-      <p className="mt-1 text-[13px]" style={{ color: 'rgba(244,236,220,.7)' }}>
+      <p className="muted mt-1 text-[14px]">
         The words that killed us {isToday ? 'today' : 'on this page'}. Every number here is a real run.
       </p>
-      {error && <p style={{ color: 'var(--paper)' }}>{error}</p>}
+      {error && <p >{error}</p>}
       {!data && !error && (
-        <p className="t-type mt-3" style={{ color: 'var(--paper)' }}>
+        <p className="t-type mt-3" >
           Counting the fallen <Spinner />
         </p>
       )}
       {data && data.stats.played === 0 && (
         <div className="card mt-3 px-5 py-8 text-center">
-          <p className="t-serif text-lg italic">No one has died yet.</p>
-          <p className="muted mt-1 text-[14px]">Give it time.</p>
+          <p className="t-display text-[30px]">No words have claimed a writer yet.</p>
+          <p className="muted mt-1 text-[14px]">When someone types the banned letter or goes quiet, the word lands here.</p>
         </div>
       )}
       {data && data.stats.played > 0 && (
@@ -286,14 +287,14 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
                 {data.fatal.map((f, i) => (
                   <li
                     key={f.word}
-                    className="paper-flat flex items-center gap-2 rounded-t-[40px] px-3 pb-2 pt-3"
-                    style={{ transform: `rotate(${((i * 37) % 7) - 3}deg)` }}
+                    className="paper-flat flex items-center gap-2 rounded px-3 pb-2 pt-2"
+                    data-rank={i}
                   >
                     <span className="muted">
                       <TombIcon />
                     </span>
                     <span className="min-w-0">
-                      <span className="t-serif block truncate text-[18px] italic">{f.word}</span>
+                      <span className="t-display block truncate text-[26px] leading-none">{f.word}</span>
                       <span className="muted block text-[12px]">killed {f.count}</span>
                     </span>
                   </li>
@@ -313,7 +314,7 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
                       height: `${(v / max) * 80}px`,
                       minHeight: v ? 3 : 1,
                       width: '100%',
-                      background: i === 12 ? 'var(--good)' : 'var(--ink)',
+                      background: i === 12 ? 'var(--ink)' : 'var(--stamp)',
                       opacity: v ? 1 : 0.15,
                       borderRadius: '2px 2px 0 0',
                     }}
@@ -330,7 +331,7 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
             </div>
             <p className="mt-3 text-[14px]">
               {deaths} died: <b>{data.stats.letterDeaths}</b> typed the {letter.toUpperCase()}, <b>{data.stats.silenceDeaths}</b> stopped typing.{' '}
-              <b style={{ color: 'var(--good)' }}>{data.stats.survived}</b> survived.
+              <b>{data.stats.survived}</b> survived (the last bar).
             </p>
           </div>
         </div>
@@ -345,7 +346,7 @@ export const YesterdayRibbon = ({ y, onOpen }: { y: Yesterday; onOpen: (postId: 
   return (
     <section className="card relative overflow-hidden px-5 py-4" aria-label="Yesterday">
       <div className="flex items-start gap-3">
-        <BannedStamp letter={y.letter} size={40} rot={-6} />
+        <BannedStamp letter={y.letter} size={44} outline />
         <div className="min-w-0 flex-1">
           <p className="smallcaps">Yesterday · No. {y.number} · {prettyDay(y.dayKey)}</p>
           <p className="t-type mt-1 text-[14px]">“{y.prompt}”</p>
@@ -362,7 +363,7 @@ export const YesterdayRibbon = ({ y, onOpen }: { y: Yesterday; onOpen: (postId: 
           <p className="smallcaps" style={{ color: 'var(--stamp)' }}>
             Wordsmith of the day
           </p>
-          <blockquote className="t-serif mt-1 text-[15px] italic leading-relaxed">“{y.wordsmith.excerpt}”</blockquote>
+          <blockquote className="t-serif mt-1 text-[16px] italic leading-relaxed">“{y.wordsmith.excerpt}”</blockquote>
           <p className="mt-1 text-[13px]">
             <b className="t-type">u/{y.wordsmith.username}</b>
             <span className="muted">
@@ -373,7 +374,7 @@ export const YesterdayRibbon = ({ y, onOpen }: { y: Yesterday; onOpen: (postId: 
         </div>
       )}
       {y.postId && (
-        <button type="button" className="link mt-2 text-[13px]" onClick={() => onOpen(y.postId!)}>
+        <button type="button" className="link mt-3 min-h-[32px] text-[15px]" onClick={() => onOpen(y.postId!)}>
           Open yesterday’s page →
         </button>
       )}

@@ -3,7 +3,8 @@ import type { DayStats, MyResult, Outcome, PlayerStats } from '../shared/api';
 import { fmtClock, type Day } from '../shared/day';
 import { pieceComment, scoreComment } from '../shared/text';
 import { tokenAt } from '../shared/words';
-import { FlameIcon, SkullIcon, WordStamp } from './ui';
+import { ArrowIcon, FlameIcon, SkullIcon } from './ui';
+import art from './assets/matchbook.webp';
 
 /** What the result screen needs to draw a run, counted or not. */
 export type RunView = {
@@ -19,102 +20,69 @@ export type RunView = {
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
-/** The last sentence with the fatal word underlined and the fatal letter circled. */
+/** The last words, with the fatal letter underlined inside its word. */
 const LastWords = ({ run }: { run: RunView }) => {
   const { text, offset } = run.lastWords;
   if (run.outcome !== 'letter' || run.fatalIndex === null) {
-    return <>…{text.trim() || <span className="muted">(nothing at all)</span>}</>;
+    const t = text.trim();
+    return <>{t ? `“${t}”` : <span className="muted">(not a word)</span>}</>;
   }
   const full = run.text;
   const tok = tokenAt(full, run.fatalIndex);
-  const ws = (tok ? tok.start : run.fatalIndex) - offset;
   const we = (tok ? tok.end : run.fatalIndex + 1) - offset;
   const fi = run.fatalIndex - offset;
-  const word = text.slice(ws, we);
-  const parts: ReactNode[] = [];
-  for (let i = 0; i < word.length; i++) {
-    parts.push(
-      i === fi - ws ? (
-        <span
-          key={i}
-          style={{
-            color: 'var(--stamp)',
-            border: '2px solid var(--stamp)',
-            borderRadius: '999px',
-            padding: '0 0.12em',
-            margin: '0 0.02em',
-          }}
-        >
-          {word[i]}
-        </span>
-      ) : (
-        <span key={i}>{word[i]}</span>
-      )
-    );
-  }
   return (
     <>
-      …{text.slice(0, ws)}
-      <span style={{ textDecoration: 'underline wavy var(--stamp)', textUnderlineOffset: '6px', fontWeight: 700 }}>{parts}</span>
+      “{text.slice(0, fi).trimStart()}
+      <span className="fatal">{text[fi]}</span>
+      {text.slice(fi + 1, we)}”
     </>
   );
 };
 
+const quoteSize = (n: number) => (n < 34 ? 'text-[52px] sm:text-[60px]' : n < 70 ? 'text-[42px] sm:text-[50px]' : n < 120 ? 'text-[34px] sm:text-[40px]' : 'text-[28px] sm:text-[32px]');
+
+/** The outcome block: typed the letter, went silent, or survived. */
 export const VerdictCard = ({ day, run, username }: { day: Day; run: RunView; username: string | null }) => {
   const L = day.letter.toUpperCase();
+  const words = `${run.score} unique ${run.score === 1 ? 'word' : 'words'}`;
   if (run.outcome === 'survived') {
     return (
-      <article className="card rise relative px-5 pb-5 pt-6 sm:px-7">
-        <div className="absolute right-3 top-3">
-          <WordStamp tone="good" size={17} rot={8}>
-            Survived
-          </WordStamp>
-        </div>
-        <p className="smallcaps pr-36">No. {day.number} · {day.prompt}</p>
-        <h2 className="t-serif mt-1 text-[22px] italic leading-tight">60 seconds, never stopped, not a single {L}</h2>
-        <div className="rule my-3" />
-        <p className="typeset dropcap">{run.text.trim()}</p>
-        <p className="t-serif mt-3 text-right text-[15px] italic muted">
-          — {username ? `u/${username}` : 'you'} · {run.score} words
-          {run.hardcore && (
-            <span className="ml-1 inline-flex translate-y-[3px]" style={{ color: 'var(--stamp)' }}>
-              <SkullIcon size={16} />
-            </span>
-          )}
+      <article className="rise" aria-label="Survived">
+        <p className="eyebrow">Sixty seconds · No. {day.number}</p>
+        <h2 className="t-display mt-1 text-[64px] leading-[0.85]">Survived.</h2>
+        <p className="mt-2 text-[22px] font-bold" style={{ color: 'var(--stamp)' }}>
+          60 seconds without {L}.
         </p>
+        <div className="card mt-4 px-4 py-3">
+          <p className="typeset">{run.text.trim()}</p>
+          <p className="t-type mt-3 text-right text-[13px] muted">
+            {username ? `u/${username}` : 'you'} · {words}
+            {run.hardcore && (
+              <span className="ml-1 inline-flex translate-y-[3px]" style={{ color: 'var(--stamp)' }}>
+                <SkullIcon size={15} />
+              </span>
+            )}
+          </p>
+        </div>
       </article>
     );
   }
   const died = run.outcome === 'letter';
+  const len = run.lastWords.text.trim().length;
   return (
-    <article
-      className="card rise relative overflow-hidden px-5 pb-5 pt-6 sm:px-7"
-      style={
-        died
-          ? undefined
-          : { boxShadow: 'inset 0 0 40px 6px rgba(59,36,22,.55), 0 8px 18px -10px rgba(0,0,0,.5)' }
-      }
-    >
-      <div className="absolute right-3 top-3">
-        <WordStamp tone={died ? 'stamp' : 'ink'} size={17} rot={7}>
-          {died ? `Typed a ${L}` : 'You stopped'}
-        </WordStamp>
-      </div>
-      <p className="smallcaps">Famous last words</p>
-      <p className="t-type mt-3 text-[19px] leading-relaxed">
+    <article className="rise" aria-label={died ? `Typed the ${L}` : 'Went quiet'}>
+      <p className="eyebrow">Famous last words</p>
+      <p className={`quote mt-2 ${quoteSize(len)}`}>
         <LastWords run={run} />
       </p>
-      <div className="rule my-3" />
-      <p className="t-serif text-[17px] italic">
-        {died ? (
-          <>
-            Typed the {L} in “{run.fatalWord}” at {fmtClock(run.seconds)}, {run.score} {run.score === 1 ? 'word' : 'words'} in.
-          </>
-        ) : (
-          <>
-            Stopped typing at {fmtClock(run.seconds)}, {run.score} {run.score === 1 ? 'word' : 'words'} in. The page burned.
-          </>
-        )}
+      <div className="rule mt-5" />
+      <p className="mt-4 text-[24px] font-bold leading-tight" style={{ color: 'var(--stamp)' }}>
+        {died ? `Typed ${L} at ${fmtClock(run.seconds)}.` : `Went quiet at ${fmtClock(run.seconds)}.`}
+      </p>
+      <p className="mt-1 text-[16px]">
+        {words}
+        {died ? ' · The fatal word didn’t count.' : ' · Five seconds of silence burned the page.'}
       </p>
     </article>
   );
@@ -143,6 +111,7 @@ type ResultProps = {
 export const Result = (p: ResultProps) => {
   const { day, run, counted, stats, player } = p;
   const [pinning, setPinning] = useState(false);
+  const [previewPin, setPreviewPin] = useState(false);
   const L = day.letter.toUpperCase();
   const loggedOut = !p.username;
 
@@ -151,7 +120,7 @@ export const Result = (p: ResultProps) => {
     rankLine = counted ? (
       <>
         Practice doesn’t count. Your page today: <b>{counted.score} words</b>,{' '}
-        {counted.outcome === 'survived' ? 'survived' : counted.outcome === 'letter' ? `typed the ${L} in “${counted.fatalWord}”` : 'stopped typing'}.
+        {counted.outcome === 'survived' ? 'survived' : counted.outcome === 'letter' ? `typed the ${L} in “${counted.fatalWord}”` : 'went quiet'}.
       </>
     ) : (
       <>Practice run. It doesn’t touch the board.</>
@@ -176,81 +145,75 @@ export const Result = (p: ResultProps) => {
         </>
       );
   } else if (p.saving) {
-    rankLine = <>Filing your page…</>;
+    rankLine = <>Saving your page…</>;
   }
 
   const primary = (() => {
-    if (loggedOut) return { label: 'Log in to save your page', act: p.onLogin };
-    if (p.practice || !counted) return { label: 'Practice again', act: p.onPractice };
+    if (loggedOut) return { label: 'Log in to save your page', act: p.onLogin, hint: null };
+    if (p.practice || !counted) return { label: 'Practice again', act: p.onPractice, hint: null };
     if (counted.outcome === 'survived') {
-      if (counted.pinned) return { label: 'See it on the Wall', act: p.onWall };
-      return {
-        label: 'Pin it to the Wall',
-        act: () => {
-          setPinning(true);
-          void p.onPin().finally(() => setPinning(false));
-        },
-      };
+      if (counted.pinned) return { label: 'See it on the Wall', act: p.onWall, hint: null };
+      return { label: 'Pin it to the Wall', act: () => setPreviewPin(true), hint: 'You’ll see it before it goes up.' };
     }
-    if (!counted.commented) return { label: 'Share famous last words', act: () => p.onComment('piece') };
-    return { label: 'Visit the Graveyard', act: p.onGraveyard };
+    if (!counted.commented)
+      return { label: 'Share famous last words', act: () => p.onComment('piece'), hint: 'Preview your comment before posting.' };
+    return { label: 'Visit the Graveyard', act: p.onGraveyard, hint: null };
   })();
 
   return (
-    <div className="flex flex-col gap-4">
-      <VerdictCard day={day} run={run} username={p.username} />
-
-      <section className="card fade-in px-5 py-5 sm:px-7" aria-label="Your result">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <div className="flex items-baseline gap-2">
-              <span className="t-type text-[52px] font-bold leading-none">{run.score}</span>
-              <span className="t-serif text-xl italic">{run.score === 1 ? 'word' : 'words'}</span>
-            </div>
-            <p className="smallcaps mt-1">
-              {p.practice ? 'practice · ' : ''}real words{run.hardcore ? ' · hardcore' : ''}
-            </p>
-          </div>
-          {player && player.streak > 0 && !p.practice && (
-            <div className="text-right" style={{ color: 'var(--ember-text)' }}>
-              <div className="flex items-center justify-end gap-1">
-                <FlameIcon size={22} />
-                <span className="t-type text-[28px] font-bold leading-none">{player.streak}</span>
-              </div>
-              <p className="smallcaps mt-1">{player.best > player.streak ? `streak · best ${player.best}` : 'day streak'}</p>
-            </div>
-          )}
+    <div>
+      <header className="px-4 pt-3 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <span className="t-display text-[28px] leading-none">Type or Die</span>
+          <span className="t-type text-[13px] font-bold uppercase tracking-[0.04em]">
+            {p.practice ? 'Practice' : 'Run'} / {String(day.number).padStart(2, '0')}
+          </span>
         </div>
+        <div className="rule mt-2" />
+      </header>
+      <img src={art} alt="" aria-hidden="true" className="art mt-3 h-[127px]" style={{ objectPosition: '50% 62%' }} />
 
-        {rankLine && <p className="mt-3 text-[15px] leading-snug">{rankLine}</p>}
-        {p.saveError && (
-          <p className="mt-2 text-[14px]" style={{ color: 'var(--stamp)' }}>
-            {p.saveError}{' '}
-            {!p.saveError.startsWith('Not counted') && (
-              <button type="button" className="link" onClick={p.onRetrySave}>
-                Try again
-              </button>
-            )}
-          </p>
-        )}
+      <div className="px-4 pt-5 sm:px-6">
+        <VerdictCard day={day} run={run} username={p.username} />
 
-        {stats && stats.played > 1 && (
-          <p className="mt-3 text-[15px] leading-snug">
-            Today <b>{pct(stats.survived, stats.played)}%</b> of {stats.played} survived without {L}.
-            {stats.deadliest && (
-              <>
-                {' '}
-                The deadliest word is <i className="t-serif">“{stats.deadliest.word}”</i> (killed {stats.deadliest.count}).
-              </>
-            )}
-          </p>
-        )}
-
-        <div className="mt-5 flex flex-col gap-3">
-          <button type="button" className="btn btn-stamp w-full" onClick={primary.act} disabled={pinning}>
-            {pinning ? 'Pinning…' : primary.label}
+        <section className="fade-in mt-6" aria-label="Your result">
+          <button type="button" className="btn btn-stamp btn-cta w-full" onClick={primary.act} disabled={pinning}>
+            <span>{pinning ? 'Pinning…' : primary.label}</span>
+            <ArrowIcon />
           </button>
-          <div className="flex flex-wrap justify-center gap-2">
+          {primary.hint && <p className="muted mt-2 text-[15px]">{primary.hint}</p>}
+
+          {p.saveError && (
+            <p className="mt-3 text-[15px]" style={{ color: 'var(--stamp)' }}>
+              {p.saveError}{' '}
+              {!p.saveError.startsWith('Not counted') && (
+                <button type="button" className="link" onClick={p.onRetrySave}>
+                  Retry save
+                </button>
+              )}
+            </p>
+          )}
+
+          <div className="rule-soft mt-5" />
+          {rankLine && <p className="mt-4 text-[16px] leading-snug">{rankLine}</p>}
+          {player && player.streak > 0 && !p.practice && (
+            <p className="t-type mt-2 flex items-center gap-1 text-[14px]" style={{ color: 'var(--stamp)' }}>
+              <FlameIcon size={18} /> {player.streak}-day streak{player.best > player.streak ? ` · best ${player.best}` : ''}
+            </p>
+          )}
+          {stats && stats.played > 1 && (
+            <p className="mt-2 text-[15px] leading-snug">
+              {p.isToday ? 'Today' : 'On this page'} <b>{pct(stats.survived, stats.played)}%</b> of {stats.played} survived without {L}.
+              {stats.deadliest && (
+                <>
+                  {' '}
+                  Deadliest word: <b>“{stats.deadliest.word}”</b> (killed {stats.deadliest.count}).
+                </>
+              )}
+            </p>
+          )}
+
+          <div className="mt-4 flex flex-wrap gap-2">
             {!loggedOut && counted && !p.practice && (
               <button type="button" className="btn btn-ghost" onClick={() => p.onComment('score')}>
                 Comment my score
@@ -272,8 +235,49 @@ export const Result = (p: ResultProps) => {
               </button>
             )}
           </div>
+        </section>
+      </div>
+
+      {previewPin && counted && (
+        <div className="sheet-backdrop" onClick={() => setPreviewPin(false)} role="presentation">
+          <div
+            className="sheet-panel paper px-5 pb-6 pt-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Preview your piece"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="smallcaps">Preview · public on today’s Wall</p>
+            <h3 className="t-display mt-1 text-[34px]">Preview your piece</h3>
+            <div className="card mt-3 max-h-[40vh] overflow-auto px-4 py-3">
+              <p className="typeset">{counted.text.trim()}</p>
+              <p className="t-type mt-2 text-right text-[13px] muted">
+                u/{p.username} · {counted.score} words
+              </p>
+            </div>
+            <p className="muted mt-2 text-[14px]">Anyone on this post can read and heart it. You can report or a mod can remove it.</p>
+            <div className="mt-4 flex gap-3">
+              <button type="button" className="btn btn-ghost flex-1 !px-2" onClick={() => setPreviewPin(false)} disabled={pinning}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn-stamp flex-[1.4] !px-2"
+                disabled={pinning}
+                onClick={() => {
+                  setPinning(true);
+                  void p.onPin().finally(() => {
+                    setPinning(false);
+                    setPreviewPin(false);
+                  });
+                }}
+              >
+                {pinning ? 'Pinning…' : 'Pin it to the Wall'}
+              </button>
+            </div>
+          </div>
         </div>
-      </section>
+      )}
     </div>
   );
 };
@@ -315,12 +319,12 @@ export const CommentSheet = ({
         onClick={(e) => e.stopPropagation()}
       >
         <p className="smallcaps">Preview · posts as you</p>
-        <h3 className="t-serif mt-1 text-xl italic">
+        <h3 className="t-display mt-1 text-[34px]">
           {kind === 'piece' ? (counted.outcome === 'survived' ? 'Post your piece' : 'Share your famous last words') : 'Comment your score'}
         </h3>
         <div className="card t-type mt-3 max-h-[38vh] overflow-auto whitespace-pre-wrap px-4 py-3 text-[14px] leading-relaxed">
           {text.split('\n').map((line, i) => (
-            <div key={i} style={line.startsWith('> ') ? { borderLeft: '3px solid var(--paper-3)', paddingLeft: 10, color: '#3d352d' } : undefined}>
+            <div key={i} style={line.startsWith('> ') ? { borderLeft: '3px solid var(--hair)', paddingLeft: 10, color: '#3d352d' } : undefined}>
               {line.startsWith('> ') ? line.slice(2) : line.replace(/\*/g, '') || ' '}
             </div>
           ))}
@@ -329,7 +333,7 @@ export const CommentSheet = ({
           <span className="smallcaps">Add a line (optional)</span>
           <input
             className="t-type mt-1 w-full rounded border px-3 py-2 text-[16px]"
-            style={{ background: '#fbf6ec', borderColor: 'rgba(31,26,22,.3)' }}
+            style={{ background: 'var(--paper-3)', borderColor: 'var(--hair)' }}
             maxLength={300}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
