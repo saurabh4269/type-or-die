@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import type { OnAppInstallRequest, TriggerResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
-import { createDailyPostIfMissing } from '../core/post';
+import { redis } from '@devvit/web/server';
+import { addDays, todayKey } from '../../shared/day';
+import { createDailyPostIfMissing, createPost } from '../core/post';
 
 export const triggers = new Hono();
 
@@ -20,5 +22,23 @@ triggers.post('/on-app-install', async (c) => {
   } catch (error) {
     console.error(`Error creating post: ${error}`);
     return c.json<TriggerResponse>({ status: 'error', message: 'Failed to create post' }, 400);
+  }
+});
+
+// On upgrade: make sure today's page exists. (Also seeds yesterday's page once, so a fresh
+// subreddit has an archive day for the "Yesterday" panel.)
+triggers.post('/on-app-upgrade', async (c) => {
+  try {
+    const today = await createDailyPostIfMissing();
+    const y = addDays(todayKey(), -1);
+    let seeded = '';
+    if (!(await redis.get(`post:${y}`)) && (await redis.hSetNX('seed', 'yesterday', y))) {
+      const p = await createPost(y);
+      seeded = ` + yesterday ${p.id}`;
+    }
+    return c.json<TriggerResponse>({ status: 'success', message: `today ${today.id}${seeded}` }, 200);
+  } catch (error) {
+    console.error('upgrade trigger failed', error);
+    return c.json<TriggerResponse>({ status: 'error', message: 'upgrade failed' }, 400);
   }
 });
