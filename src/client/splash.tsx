@@ -120,7 +120,7 @@ export const Splash = () => {
         {mineLine && <p className="truncate text-[12px] muted">{statsLine}</p>}
 
         <button type="button" onClick={open} className="btn btn-stamp mt-3 w-full">
-          {mine ? (mine.outcome === 'survived' ? 'See the Wall' : 'Visit the Graveyard') : 'Start typing'}
+          {mine ? 'See your page, the Wall & the Graveyard' : 'Start typing'}
         </button>
       </div>
     </div>
