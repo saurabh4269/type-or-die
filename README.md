@@ -23,6 +23,7 @@ Type or Die is a daily writing game that lives inside a Reddit post. Every day t
 - No settings or external services are needed. The app uses Redis for game data and makes no outside network calls.
 
 ## Links
+- Source code: https://github.com/saurabh4269/type-or-die
 - Play now (demo post, today's page): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
 - App listing: https://developers.reddit.com/apps/type-or-die
 - Demo subreddit (public): https://www.reddit.com/r/TypeOrDieGame/ (a new page is posted and pinned there every day at 00:01 UTC; open the pinned post)

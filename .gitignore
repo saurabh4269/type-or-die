@@ -4,3 +4,10 @@ dist
 .env
 .playwright-mcp
 media/raw/
+media/video/*.mp4
+media/video/**/*.mp4
+media/video/burst-out/
+media/video/*.wav
+media/video/src/raw*.wav
+media/video/raw/
+media/video/src/in/

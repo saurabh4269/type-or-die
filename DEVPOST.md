@@ -76,7 +76,7 @@ devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wo
 - Subreddit: https://www.reddit.com/r/TypeOrDieGame/
 - Demo post (today's page, No. 8): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
 - Earlier page: No. 7 https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/
-- Code: games/tongue-tied (public repository link pending approval)
+- Code: https://github.com/saurabh4269/type-or-die
 
 ## Built during the hackathon
 

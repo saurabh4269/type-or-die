@@ -17,7 +17,7 @@ Keep typing for 60 seconds. Stop for 5, or type today's banned letter, and your 
 | Demo subreddit | https://www.reddit.com/r/TypeOrDieGame/ |
 | Demo post (pinned, today's page, No. 8, no V) | https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/ |
 | Earlier page (No. 7, no Q, a real 60-second survival) | https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/ |
-| Public repository | **TBD: repo URL** (not pushed yet; needs Saurabh's go-ahead) |
+| Public repository | https://github.com/saurabh4269/type-or-die |
 | Video demo | **TBD: video link** |
 
 The pinned post changes every day at 00:01 UTC (05:31 IST): the scheduler posts page No. 9 and pins it. The No. 8 link stays valid as an archive page. To link "today's page" instead, link the subreddit.
@@ -118,7 +118,7 @@ All are 1400 px wide PNGs. Every screen inside FIG. 2 and FIG. 3 is a real Reddi
 - The last check on Reddit (v0.0.30, phone and desktop): `media/typeordie-contact-sheet-reddit-v0030-e2e-390-20261209-0045.png`, `media/typeordie-desktop-reddit-v0030-e2e-*.png`
 
 ## Built during the submission period
-The whole project was written during the submission period, on 2026-12-08 and the early hours of 2026-12-09 (IST). It started from the official Devvit React template (`reddit/devvit-template-react`, BSD-3-Clause). The first commit (08:29 IST) is that scaffold, and every later commit is new work. The repo has **56 commits**, and the app went through versions up to **v0.0.31** with `devvit upload`. From v0.0.9 on, each version was installed on r/TypeOrDieGame and checked on real Reddit in Safari.
+The whole project was written during the submission period, on 2026-12-08 and the early hours of 2026-12-09 (IST). It started from the official Devvit React template (`reddit/devvit-template-react`, BSD-3-Clause). The first commit (08:29 IST) is that scaffold, and every later commit is new work. The repo has **61 commits** at the time of writing, and the app went through versions up to **v0.0.34** with `devvit upload`. From v0.0.9 on, each version was installed on r/TypeOrDieGame and checked on real Reddit in Safari.
 
 Milestones (from `git log`; the full history is in the repo):
 
@@ -146,6 +146,7 @@ Milestones (from `git log`; the full history is in the repo):
 | 2026-12-08 23:38 IST | `1ea64f9` | v0.0.29: Wall CTA box at the top whenever you can still write (also on an empty Wall); subreddit theme charcoal + stamp red; Reddit v0.0.28 shots (rea… |
 | 2026-12-09 00:38 IST | `6465238` | v0.0.30 (judge round 4): practice death slide gets 'Comment these last words' (preview first, posts only on tap; never marks the official run shared);… |
 | 2026-12-09 00:48 IST | `bd63b0d` | v0.0.31: story slide 2 names runs in the same 5-second bucket instead of claiming 'longer than 0', and compares a practice to your own official run ex… |
+| 2026-12-09 01:53 IST | `2f26cd2` | v0.0.34: typed-by-hand check. The client refuses paste, drop, dictation and multi-word insertions; the server replays recorded keystrokes and flags chunked or machine-timed runs, which count nowhere. |
 
 Short version for the Devpost field:
 > Built from scratch during the hackathon (Dec 8–9, 2026), starting from the official Devvit React template. Morning: the server-verified writing engine, scoring with a 173k-word public-domain dictionary, and the Wall and Graveyard. Afternoon: the public demo subreddit. Evening: the matchbook redesign, daily variety, and an inline fallback when expanded mode won't open. Night: sound, ghost replays, the matchbook collection, iPhone checks, and four rounds of fixes from cold reviews. The app went through 31 versions, and from v0.0.9 on each was checked on real Reddit.
@@ -168,6 +169,6 @@ Short version for the Devpost field:
 - [x] Secrets: `git log -p` was searched for api key / secret / token / password / bearer. The only matches are dictionary words and code comments. `.env` is gitignored and was never committed.
 - [x] The README covers setup from a fresh clone (Node 24+, `devvit login`, test subreddit, playtest, deploy), with no keys needed.
 - [x] Latest version v0.0.31 is installed on r/TypeOrDieGame and checked on real Reddit (practice runs only).
-- [ ] Repo URL (after Saurabh approves the push)
+- [x] Repo URL: https://github.com/saurabh4269/type-or-die
 - [ ] Video link
 - [ ] Optional Developer Platform feedback survey (Saurabh)
