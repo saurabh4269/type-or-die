@@ -178,11 +178,18 @@ Input engine: a transparent `<textarea>` sits over a mirror `<div>` that renders
 - **ENABLE** (Enhanced North American Benchmark LExicon), 172,819 words, **public domain**. Source copy: `data/enable1.txt` (from norvig.com/ngrams/enable1.txt).
 - Plus `data/supplement.txt`, about 300 everyday words ENABLE lacks (*a*, *I*, contractions, *email*, *wifi*, weekdays...), written by us and released under the same license as this repo.
 - Packed with prefix compression to 561 KB (230 KB gzipped). The game view loads it lazily; the feed card never does. The server bundles the same file to re-score.
-- Fonts (self-hosted via @fontsource): Courier Prime (OFL), Fraunces (OFL), Special Elite (Apache 2.0).
+- Fonts (self-hosted via @fontsource): Barlow Condensed (OFL) and Space Mono (OFL). Older fonts from the first design are still listed in `package.json` but are no longer loaded.
 
 ## Run it
+From a fresh clone. You need Node 24 or newer (the `engines` field; we used Node 26), a Reddit account, and a small subreddit you moderate for testing. No API keys, `.env` or outside services are needed.
+1. `npm install`
+2. `npx devvit login`: opens a browser to authorise the Devvit CLI with your Reddit account.
+3. The app name `type-or-die` in `devvit.json` is ours. To upload your own copy, change `name` to a new app name first (or run `npx devvit init` to register one).
+4. Set `dev.subreddit` in `devvit.json` to your test subreddit (ours is `type_or_die_dev`). Then `npm run dev` builds and runs `devvit playtest`, which installs the app there. On install it posts today's page. Open it and tap **Start typing**.
+5. `npm run deploy` uploads a version (type check, lint, `devvit upload`). Then `npx devvit install <subreddit>` installs it on any subreddit you moderate.
+
+Day to day:
 ```bash
-npm install
 npm run dev                 # devvit playtest in r/type_or_die_dev
 npm run build && node --no-warnings tools/mock-api.mjs 5182   # local UI harness at http://localhost:5182/ (splash at /splash.html)
 npm run test:unit && npm run test:types && npm run lint
