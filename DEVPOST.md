@@ -74,17 +74,17 @@ devvit, devvit-web, react, typescript, vite, hono, tailwindcss, redis, enable-wo
 - App listing: https://developers.reddit.com/apps/type-or-die
 - Subreddit: https://www.reddit.com/r/TypeOrDieGame/
 - Demo post (today's page, No. 8): https://www.reddit.com/r/TypeOrDieGame/comments/1yftquo/
-- Earlier pages: No. 7 https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/ · No. 6 https://www.reddit.com/r/TypeOrDieGame/comments/1yfzpew/
+- Earlier page: No. 7 https://www.reddit.com/r/TypeOrDieGame/comments/1yftv85/
 - Code: games/tongue-tied (public repository link pending approval)
 
 ## Built during the hackathon
 
-All of it was written on 2026-12-08, during the submission period, starting from the official Devvit React template (first commit 08:29 IST). The git history shows each step:
+All of it was written on 2026-12-08 and the early hours of 2026-12-09 (IST), during the submission period, starting from the official Devvit React template (first commit 08:29 IST). The git history shows each step:
 
 - **Morning:** the server and the writing engine.
 - **Afternoon:** the public demo subreddit.
 - **Evening:** the matchbook redesign, daily variety and two review rounds (v0.0.9 to v0.0.16).
-- **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and two rounds of fixes from cold reviews (v0.0.26 at 22:40 IST, v0.0.27 at 23:14 IST), then a third: a bigger matchbook and last-words quote on the first story card (v0.0.28, 23:26 IST) and a "Start typing" call to action at the top of the Wall (v0.0.29, 23:38 IST). The subreddit got its burning-match icon, matchbook banners and charcoal-and-red colours the same hour.
+- **Night:** the senses pass, ghost replays and the matchbook collection (v0.0.17 to v0.0.24), then the iPhone checks and two rounds of fixes from cold reviews (v0.0.26 at 22:40 IST, v0.0.27 at 23:14 IST), then a third: a bigger matchbook and last-words quote on the first story card (v0.0.28, 23:26 IST) and a "Start typing" call to action at the top of the Wall (v0.0.29, 23:38 IST). The subreddit got its burning-match icon, matchbook banners and charcoal-and-red colours the same hour. A fourth review round added sharing from practice deaths, a readable 3-2-1 quiet warning and fuller story cards (v0.0.30–0.0.31, Dec 9, 00:55 IST), and then we closed the build.
 
 We uploaded every version and checked it on real Reddit. See the README for the timeline.
 
