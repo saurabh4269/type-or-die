@@ -359,7 +359,7 @@ export const App = () => {
         )}
         {!username && init && <span className="t-type text-[12px] muted">Logged out · not saved</span>}
       </div>
-      {hardcore && <p className="t-type text-[12px] muted">No backspace. Words blur after 2 s.</p>}
+      <p className="t-type text-[12px] muted">{hardcore ? 'Hardcore on: no backspace, and words blur after 2 seconds.' : 'Hardcore: no backspace, and words blur after 2 seconds. Earns a skull.'}</p>
       {dictError && (
         <p className="text-[14px]" style={{ color: 'var(--stamp)' }}>
           The dictionary didn’t load.{' '}

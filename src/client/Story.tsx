@@ -70,7 +70,9 @@ export const Story = (p: {
   const rank: [string, string] = !p.username
     ? ['–', 'not saved']
     : p.practice
-      ? ['–', 'practice']
+      ? p.counted
+        ? [`${run.score >= p.counted.score ? '+' : '−'}${Math.abs(run.score - p.counted.score)}`, `vs official ${p.counted.score}`]
+        : ['–', 'practice']
       : p.counted
         ? p.counted.of <= 1
           ? ['#1', 'first today']
@@ -110,6 +112,18 @@ export const Story = (p: {
         </div>
       )}
       <p className="smallcaps mt-3">{died ? 'Your famous last words' : 'Your closing line'}</p>
+      {p.practice && p.counted && (
+        <div className="mt-6 flex items-center gap-4">
+          <Matchbook dayKey={day.dayKey} outcome={p.counted.outcome} width={84} label={false} tilt={-3} />
+          <p className="t-type text-[14px] leading-snug">
+            Your official run: <b>{p.counted.score} words</b>
+            <br />
+            This practice: <b>{run.score} words</b>
+            <br />
+            <span className="muted">Practice never changes your matchbook.</span>
+          </p>
+        </div>
+      )}
       {official && (
         <div className="mt-6 flex items-center gap-4">
           <Matchbook dayKey={day.dayKey} outcome={run.outcome} width={104} label={false} tilt={-3} />
@@ -165,6 +179,11 @@ export const Story = (p: {
             <p className="t-type text-[14px] muted">Nobody has typed the {L} yet.</p>
           )}
         </div>
+        {fatal && fatal.length > 0 && (
+          <p className="t-type mt-4 text-[13px] muted">
+            The words that ended today’s official runs.{p.practice ? ' Practice deaths stay off the pile.' : ''}
+          </p>
+        )}
       </div>
     ) : (
       <div key="community" className="rise">
@@ -209,7 +228,7 @@ export const Story = (p: {
 
       <button
         type="button"
-        className="story-body flex flex-1 flex-col justify-start pb-6 pt-[7vh] text-left"
+        className="story-body flex flex-1 flex-col justify-center pb-[8vh] pt-6 text-left"
         onClick={next}
         aria-label={i < 3 ? 'Next card' : 'Go to summary'}
       >
@@ -220,6 +239,11 @@ export const Story = (p: {
         {(i === 2 || (i === 0 && died)) && cta ? (
           <button type="button" className="btn btn-stamp btn-cta w-full" onClick={cta.act} disabled={cta.label === 'Pinned to the Wall'}>
             <span>{cta.label}</span>
+            <ArrowIcon />
+          </button>
+        ) : i === 0 && died && p.practice ? (
+          <button type="button" className="btn btn-stamp btn-cta w-full" onClick={p.onToday ?? p.onPractice}>
+            <span>{p.onToday ? 'Play today’s page' : 'Practice again'}</span>
             <ArrowIcon />
           </button>
         ) : i === 3 ? (

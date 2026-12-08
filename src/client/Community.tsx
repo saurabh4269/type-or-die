@@ -282,7 +282,9 @@ export const Wall = ({
             The Wall
           </h2>
           <p className="muted mt-1 text-[14px]">
-            {isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Not one {letter.toUpperCase()}.
+            {data && data.pieces.length === 0
+              ? `Survive 60 seconds without a ${letter.toUpperCase()} to pin your page here.`
+              : `${isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Not one ${letter.toUpperCase()}.`}
           </p>
         </div>
         {data && data.pieces.length >= 2 && (

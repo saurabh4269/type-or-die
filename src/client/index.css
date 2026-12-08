@@ -337,7 +337,7 @@ button:disabled {
   z-index: 30;
   pointer-events: none;
   opacity: min(1, calc(var(--dread) * 1.4));
-  box-shadow: inset 0 0 calc(24px + var(--dread) * 150px) calc(var(--dread) * 46px) rgba(172, 52, 38, 0.62);
+  box-shadow: inset 0 0 calc(24px + var(--dread) * 110px) calc(var(--dread) * 26px) rgba(172, 52, 38, 0.6);
   transition: opacity 80ms linear;
 }
 
@@ -394,8 +394,8 @@ button:disabled {
 .writer .mirror {
   min-height: 6.2em;
   color: var(--pencil);
-  /* idle dread: the draft fades toward faint grey as silence grows */
-  opacity: calc(1 - var(--dread) * 0.78);
+  /* idle dread: the draft fades toward grey as silence grows, but stays readable so you know where to resume */
+  opacity: calc(1 - var(--dread) * 0.45);
   transition: opacity 80ms linear;
 }
 .writer textarea {
