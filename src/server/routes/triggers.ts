@@ -25,8 +25,10 @@ triggers.post('/on-app-install', async (c) => {
   }
 });
 
-// On upgrade: make sure today's page exists. (Also seeds yesterday's page once, so a fresh
-// subreddit has an archive day for the "Yesterday" panel.)
+// On upgrade: make sure today's page exists. Kept on purpose: the first upgrade after install
+// also creates yesterday's page, once per install (guarded by the `seed` hash and by an existing
+// post:<day> key). A judge's fresh subreddit then has a playable archive day and a working
+// "Yesterday" ribbon on day one. It never runs twice and never overwrites a real day.
 triggers.post('/on-app-upgrade', async (c) => {
   try {
     const today = await createDailyPostIfMissing();
