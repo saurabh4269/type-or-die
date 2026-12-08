@@ -16,6 +16,7 @@ import type {
 } from '../../shared/api';
 import { dayFor, isDayKey, stripOf, todayKey } from '../../shared/day';
 import { maskProfanity, pieceComment, scoreComment } from '../../shared/text';
+import { validReplay } from '../../shared/replay';
 import {
   getDayStats,
   getGraveyard,
@@ -134,12 +135,21 @@ api.post('/finish', async (c) => {
   }
 
   const counted = await recordFirstRun(d, user.userId, user.username, v, Boolean(body.hardcore), d === todayKey());
+  // ghost replays: keep the keystroke timing of counted runs only, if it plays back to the exact text
+  let replay = '';
+  if (counted) {
+    const ops = validReplay(body.keys, v.text, v.seconds);
+    if (ops) {
+      await redis.hSet(`rp:${d}`, { [user.userId]: JSON.stringify(ops) });
+      replay = ` replay=${ops.length}ops`;
+    } else replay = ' replay=none';
+  }
   const [mine, stats, player] = await Promise.all([
     getMine(d, user.userId),
     getDayStats(d),
     getPlayer(user.userId),
   ]);
-  console.log(`finish ${d} u/${user.username} ${v.outcome} ${v.score}w ${v.seconds}s${counted ? '' : ' (practice)'}`);
+  console.log(`finish ${d} u/${user.username} ${v.outcome} ${v.score}w ${v.seconds}s${counted ? '' : ' (practice)'}${replay}`);
   return c.json<FinishResponse>({
     type: 'finish',
     practice: !counted,

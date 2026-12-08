@@ -74,6 +74,8 @@ export type FinishRequest = {
   seconds: number;
   fatalIndex: number | null;
   hardcore: boolean;
+  /** keystroke timing for ghost replays: ReplayOp[] (src/shared/replay.ts), validated server-side */
+  keys?: unknown;
 };
 
 export type FinishResponse = {

@@ -263,3 +263,34 @@ export const CoverArt = ({
     <div className="absolute inset-0" style={{ background: bg, mixBlendMode: 'color', opacity: 0.85 }} />
   </div>
 );
+
+/** A scrap of paper pinned to the Wall: slight tilt, a red pin, a soft shadow. */
+export const PaperScrap = ({ children, tilt = 0, className = '' }: { children: ReactNode; tilt?: number; className?: string }) => (
+  <div className={`scrap ${className}`} style={{ transform: `rotate(${tilt}deg)` }}>
+    <span className="scrap-pin" aria-hidden="true" />
+    {children}
+  </div>
+);
+
+/** One spent match lying on its side, its fatal word written along the stick. */
+const BurntMatch = ({ word, count, tilt }: { word: string; count: number; tilt: number }) => (
+  <li className="burnt-match" style={{ transform: `rotate(${tilt}deg)` }} aria-label={`${word}, killed ${count}`}>
+    <svg className="burnt-head" width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+      <path d="M26 15 C22 9 14 8 9 11 C4 14 4 18 9 20 C14 22 22 21 26 15 Z" fill="var(--ink)" />
+      <path d="M12 12 C10 14 10 16 12 18" stroke="#5a5348" strokeWidth={1.4} fill="none" strokeLinecap="round" />
+    </svg>
+    <span className="burnt-stick">
+      <span className="t-display text-[26px] leading-none">{word}</span>
+      {count > 1 && <span className="t-type ml-2 text-[12px]">×{count}</span>}
+    </span>
+  </li>
+);
+
+/** The Graveyard's pile: every fatal word as a burnt match, tossed at a slight angle. */
+export const BurntPile = ({ words }: { words: { word: string; count: number }[] }) => (
+  <ol className="burnt-pile">
+    {words.map((w, k) => (
+      <BurntMatch key={w.word} word={w.word} count={w.count} tilt={[-3, 2.5, -1.5, 3.5, -2.5, 1.5][k % 6]!} />
+    ))}
+  </ol>
+);

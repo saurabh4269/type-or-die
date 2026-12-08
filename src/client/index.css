@@ -613,3 +613,101 @@ button:disabled {
     display: none;
   }
 }
+
+/* ---------- inner-screen objects ---------- */
+.story-body {
+  background: none;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.scrap {
+  position: relative;
+  background: #fffaf0;
+  padding: 18px 16px 12px;
+  box-shadow: 0 1px 0 rgba(39, 36, 31, 0.08), 0 6px 14px -6px rgba(39, 36, 31, 0.35);
+  border-radius: 2px;
+}
+.scrap-pin {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #d9604f, var(--stamp) 60%, #7a2219);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.3);
+}
+.burnt-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 4px;
+}
+.burnt-match {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+}
+.burnt-head {
+  flex: none;
+  margin-right: -6px;
+  position: relative;
+  z-index: 1;
+}
+.burnt-stick {
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 0;
+  padding: 5px 14px 4px 12px;
+  /* charred near the head, raw wood after */
+  background: linear-gradient(90deg, #3b352c 0, #7a664b 8px, #c9a979 20px, #dcc193 100%);
+  color: var(--ink);
+  border-radius: 0 3px 3px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 4px -2px rgba(39, 36, 31, 0.5);
+}
+.burnt-stick > .t-display {
+  padding-left: 10px;
+}
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  background: none;
+  border: 0;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 0;
+}
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--hair);
+  transition: background-color 140ms var(--ease-out);
+}
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition: transform 140ms var(--ease-out);
+}
+.switch[aria-checked='true'] .switch-track {
+  background: var(--stamp);
+}
+.switch[aria-checked='true'] .switch-knob {
+  transform: translateX(14px);
+}

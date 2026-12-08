@@ -6,12 +6,13 @@ import { createRoot } from 'react-dom/client';
 import type { CommentResponse, FinishRequest, FinishResponse, InitResponse, MyResult, StartResponse } from '../shared/api';
 import { coverFor, dayFor, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { lastWords, scoreText, tokenAt, type Dictionary } from '../shared/words';
-import { api, ApiError, clock, loadDictionary, storage, tomorrowLine } from './lib';
+import { api, ApiError, clock, loadDictionary, storage } from './lib';
 import { setSound, soundOn } from './sound';
 import { CommentSheet, Result, type RunView } from './Result';
+import { Story } from './Story';
 import { Graveyard, Wall, YesterdayRibbon } from './Community';
 import { Writer, type RunEnd } from './Writer';
-import { MatchStrip, SpeakerIcon, Spinner } from './ui';
+import { SpeakerIcon, Spinner } from './ui';
 
 type Tab = 'write' | 'wall' | 'graveyard';
 
@@ -93,6 +94,9 @@ export const App = () => {
   const [at, setAt] = useState(() => clock());
   const [vvh, setVvh] = useState<number | null>(null);
   const [vvTop, setVvTop] = useState(0);
+  // right after a run: the four story cards; otherwise (or after Skip) the result hub
+  const [story, setStory] = useState(false);
+  const [pinFromStory, setPinFromStory] = useState(false);
   const pending = useRef<FinishRequest | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const runHardcore = useRef(hardcore);
@@ -213,6 +217,8 @@ export const App = () => {
       setRunning(false);
       setRun(view);
       setRunPractice(practice);
+      setStory(true);
+      setPinFromStory(false);
       setWriting(false);
       setAt(clock());
       scrollRef.current?.scrollTo({ top: 0 });
@@ -224,6 +230,7 @@ export const App = () => {
           seconds: end.seconds,
           fatalIndex: end.fatalIndex,
           hardcore: runHardcore.current,
+          keys: end.keys,
         },
         practice
       );
@@ -235,6 +242,7 @@ export const App = () => {
     runHardcore.current = hardcore;
     setPractice(Boolean(counted) || practice);
     setRun(null);
+    setStory(false);
     setSaveError(null);
     setRunKey((k) => k + 1);
     setWriting(true);
@@ -293,64 +301,70 @@ export const App = () => {
     </>
   );
 
-  const top =
-    init && !init.isToday ? (
-      <p className="mt-3 rounded px-3 py-2 text-[14px]" style={{ background: 'var(--paper-2)' }}>
-        This is the page for {prettyDay(dayKey)}.{' '}
-        {init.todayPostId ? (
-          <button type="button" className="link" onClick={() => openPost(init.todayPostId!)}>
-            Today’s letter is waiting →
-          </button>
-        ) : (
-          'A new letter arrives every day.'
-        )}
-      </p>
-    ) : null;
-
-  const below = (
-    <div className="flex flex-col gap-4">
-      <div className="rule-soft" />
-      {isPracticeRun ? (
-        <p className="text-[15px] leading-snug">
-          <b>Practice only.</b>{' '}
-          {init?.mine
-            ? `Your official run: ${init.mine.score} words${init.mine.outcome === 'survived' ? ', survived' : ''}. This one won’t change it.`
-            : 'Your official run is already saved. This one won’t change it.'}
-        </p>
-      ) : (
-        <p className="text-[15px] leading-snug">
-          Every new real word scores. Mashing keys scores nothing. Your first run on this page counts.
+  const L = day.letter.toUpperCase();
+  // the start screen: the letter and the prompt are the interface; everything else is one line
+  const top = (
+    <div className="pt-4">
+      {init && !init.isToday && (
+        <p className="t-type mb-3 text-[12px] muted">
+          Page for {prettyDay(dayKey)} ·{' '}
+          {init.todayPostId ? (
+            <button type="button" className="link" onClick={() => openPost(init.todayPostId!)}>
+              Today’s letter →
+            </button>
+          ) : (
+            'archive'
+          )}
         </p>
       )}
-      <label className="flex cursor-pointer items-start gap-3 text-[14px]">
-        <input
-          type="checkbox"
-          checked={hardcore}
-          onChange={(e) => {
-            setHardcore(e.target.checked);
-            runHardcore.current = e.target.checked;
-            storage.set('tt:hardcore', e.target.checked ? '1' : '0');
-          }}
-          className="mt-1 h-4 w-4 accent-[#b83825]"
-        />
-        <span>
-          <b>Hardcore</b>{' '}
-          <span className="muted">
-            · this run: no backspace, and each word blurs 2 seconds after you type it.
-            {isPracticeRun ? '' : ' Survive it for a skull on the Wall.'}
-          </span>
-        </span>
-      </label>
-      {!username && init && <p className="smallcaps">Playing logged out · log in to put your page on the board</p>}
-      {init?.week ? (
-        <div>
-          <p className="smallcaps">Your days · lit = survived · burnt = died · outline = no run</p>
-          <div className="mt-2">
-            <MatchStrip week={init.week} current={dayKey} />
-          </div>
-          {init.isToday ? <p className="t-type mt-2 text-[12px] muted">{tomorrowLine()}</p> : null}
+      <div className="flex items-start gap-5">
+        <div className="flex-none text-center">
+          <p className="eyebrow">No</p>
+          <p className="t-display text-[112px] leading-[0.78]" style={{ color: 'var(--stamp)', minWidth: '0.6em' }} aria-label={`No ${L}`}>
+            {L}
+          </p>
         </div>
-      ) : null}
+        <p className="t-display min-w-0 pt-5 text-[30px] leading-[1.02] sm:text-[34px]" style={{ textWrap: 'balance' }}>
+          {day.prompt}
+        </p>
+      </div>
+      <p className="t-type mt-4 text-[13px]" style={{ color: 'var(--stamp)' }}>
+        Don’t type {L}. Don’t stop for 5 seconds.
+      </p>
+    </div>
+  );
+
+  const toggleHardcore = () => {
+    const on = !hardcore;
+    setHardcore(on);
+    runHardcore.current = on;
+    storage.set('tt:hardcore', on ? '1' : '0');
+  };
+
+  const below = (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={hardcore}
+          onClick={toggleHardcore}
+          className="switch"
+          title="No backspace, and each word blurs 2 seconds after you type it."
+        >
+          <span className="switch-track" aria-hidden="true">
+            <span className="switch-knob" />
+          </span>
+          <span className="t-type text-[13px]">Hardcore</span>
+        </button>
+        {isPracticeRun && (
+          <span className="t-type text-[12px] muted">
+            Practice{init?.mine ? ` · official run: ${init.mine.score} words` : ''}
+          </span>
+        )}
+        {!username && init && <span className="t-type text-[12px] muted">Logged out · not saved</span>}
+      </div>
+      {hardcore && <p className="t-type text-[12px] muted">No backspace. Words blur after 2 s.</p>}
       {dictError && (
         <p className="text-[14px]" style={{ color: 'var(--stamp)' }}>
           The dictionary didn’t load.{' '}
@@ -427,9 +441,35 @@ export const App = () => {
           />
         )}
 
-        {tab === 'write' && !writing && run && (
+        {tab === 'write' && !writing && run && story && (
+          <div className="mx-auto h-full max-w-[720px]">
+            <Story
+              day={day}
+              run={run}
+              practice={runPractice}
+              counted={counted}
+              username={username}
+              isToday={init?.isToday ?? true}
+              week={init?.week ?? null}
+              onShare={() => setCommentKind('piece')}
+              onPin={() => {
+                setPinFromStory(true);
+                setStory(false);
+              }}
+              onLogin={login}
+              onPractice={startPractice}
+              onDone={() => {
+                setStory(false);
+                scrollRef.current?.scrollTo({ top: 0 });
+              }}
+            />
+          </div>
+        )}
+
+        {tab === 'write' && !writing && run && !story && (
           <div className="mx-auto max-w-[720px] pb-6">
             <Result
+              openPinPreview={pinFromStory}
               day={day}
               run={run}
               username={username}
@@ -477,7 +517,7 @@ export const App = () => {
       </main>
 
       {/* tabs: hidden while a page is being written */}
-      {!running && (
+      {!running && !(story && tab === 'write' && !writing && run) && (
         <nav
           className="tabs mx-auto w-full max-w-[720px] px-3"
           role="tablist"

@@ -22,12 +22,15 @@ import { MAX_TEXT } from '../shared/text';
 import { now, reducedMotion, vibrate } from './lib';
 import { clack, crackle, thock, thump, bell } from './sound';
 import { Matches } from './ui';
+import { diffOp, MAX_OPS, type ReplayOp } from '../shared/replay';
 
 export type RunEnd = {
   outcome: Outcome;
   seconds: number;
   text: string;
   fatalIndex: number | null;
+  /** keystroke timing for ghost replays (null if the run overflowed the cap) */
+  keys: ReplayOp[] | null;
 };
 
 type Phase = 'ready' | 'running' | 'letter' | 'silence' | 'survived';
@@ -136,6 +139,10 @@ export const Writer = ({
   const startAt = useRef(0);
   const lastInput = useRef(0);
   const beats = useRef(0);
+  // ghost-replay capture: one op per accepted input event (src/shared/replay.ts)
+  const keysRef = useRef<ReplayOp[]>([]);
+  const keysOverflow = useRef(false);
+  const lastOpAt = useRef(0);
   const history = useRef<{ len: number; t: number }[]>([]);
   const rafRef = useRef(0);
   const scoreRef = useRef(0);
@@ -166,6 +173,7 @@ export const Writer = ({
         seconds: Math.min(RUN_SECONDS, seconds),
         text: valueRef.current,
         fatalIndex,
+        keys: keysOverflow.current ? null : keysRef.current,
       };
       const wait = reducedMotion() ? 600 : outcome === 'survived' ? 900 : 720;
       window.setTimeout(() => onEnd(end), wait);
@@ -291,6 +299,10 @@ export const Writer = ({
       onStart();
       rafRef.current = requestAnimationFrame(() => tickRef.current());
     }
+    if (keysRef.current.length < MAX_OPS) {
+      keysRef.current.push(diffOp(p === 'ready' ? 0 : t - lastOpAt.current, prev, v));
+    } else keysOverflow.current = true;
+    lastOpAt.current = t;
     lastInput.current = t;
     beats.current = 0;
     if (litRef.current !== 5) {
@@ -393,12 +405,15 @@ export const Writer = ({
           </p>
           <div className="flex items-center gap-2">{meta}</div>
         </div>
-        <p
-          className="t-serif px-5 pt-1 text-[17px] italic leading-snug muted sm:px-8"
-          style={{ textWrap: 'balance' }}
-        >
-          {prompt}
-        </p>
+        {/* before the first key the prompt is the hero below; once running it rides up here */}
+        {phase !== 'ready' && (
+          <p
+            className="t-serif px-5 pt-1 text-[17px] italic leading-snug muted sm:px-8"
+            style={{ textWrap: 'balance' }}
+          >
+            {prompt}
+          </p>
+        )}
         {/* the fuse: collapsed while you type, opens after 2 s of silence */}
         <div className="fuse-row px-5 sm:px-8" aria-live="polite">
           <div className="flex items-center gap-3 overflow-hidden">
@@ -426,7 +441,7 @@ export const Writer = ({
               aria-label={`Keep typing here, without the letter ${L}`}
               placeholder={
                 dict
-                  ? `Your first key starts the clock. No ${L}. Don’t stop for 5 s.`
+                  ? 'First key starts the clock.'
                   : 'Loading the dictionary…'
               }
               readOnly={!dict}

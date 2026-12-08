@@ -19,10 +19,9 @@ export type RunView = {
   hardcore: boolean;
 };
 
-const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 100) : 0);
 
 /** The last words, with the fatal letter underlined inside its word. */
-const LastWords = ({ run }: { run: RunView }) => {
+export const LastWords = ({ run }: { run: RunView }) => {
   const { text, offset } = run.lastWords;
   if (run.outcome !== 'letter' || run.fatalIndex === null) {
     const t = text.trim();
@@ -83,13 +82,15 @@ export const VerdictCard = ({ day, run, username }: { day: Day; run: RunView; us
       </p>
       <p className="mt-1 text-[16px]">
         {words}
-        {died ? ' · The fatal word didn’t count.' : ' · Five seconds of silence burned the page.'}
+
       </p>
     </article>
   );
 };
 
 type ResultProps = {
+  /** arrived from the story's "Pin it to the Wall": open the pin preview straight away */
+  openPinPreview?: boolean;
   day: Day;
   run: RunView;
   username: string | null;
@@ -112,7 +113,7 @@ type ResultProps = {
 export const Result = (p: ResultProps) => {
   const { day, run, counted, stats, player } = p;
   const [pinning, setPinning] = useState(false);
-  const [previewPin, setPreviewPin] = useState(false);
+  const [previewPin, setPreviewPin] = useState(Boolean(p.openPinPreview));
   const [topPiece, setTopPiece] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -139,41 +140,14 @@ export const Result = (p: ResultProps) => {
       live = false;
     };
   }, [counted?.commented, p.username]);
-  const L = day.letter.toUpperCase();
   const loggedOut = !p.username;
 
+  // one short line: where this page stands
   let rankLine: ReactNode = null;
-  if (p.practice) {
-    rankLine = counted ? (
-      <>
-        Practice doesn’t count. Your page today: <b>{counted.score} words</b>,{' '}
-        {counted.outcome === 'survived' ? 'survived' : counted.outcome === 'letter' ? `typed the ${L} in “${counted.fatalWord}”` : 'went quiet'}.
-      </>
-    ) : (
-      <>Practice run. It doesn’t touch the board.</>
-    );
-  } else if (loggedOut) {
-    rankLine = <>Log in and this page goes on the board. Only your first run counts.</>;
-  } else if (counted) {
-    rankLine =
-      counted.of <= 1 ? (
-        p.isToday ? (
-          <>You’re the first writer today. Come back tonight to see where you land.</>
-        ) : (
-          <>You’re the first writer on this page. Check back later to see where you land.</>
-        )
-      ) : counted.of < 5 ? (
-        <>
-          You’re writer #{counted.of} {p.isToday ? 'today' : 'on this page'}, ranked <b>#{counted.rank}</b>. More pages come in all day.
-        </>
-      ) : (
-        <>
-          Better than <b>{counted.percentile ?? 0}%</b> of {counted.of} writers {p.isToday ? 'today' : 'on this page'} (#{counted.rank}).
-        </>
-      );
-  } else if (p.saving) {
-    rankLine = <>Saving your page…</>;
-  }
+  if (p.practice) rankLine = counted ? <>Practice · official run: <b>{counted.score} words</b></> : <>Practice · not on the board</>;
+  else if (loggedOut) rankLine = <>Log in to put your page on the board.</>;
+  else if (counted) rankLine = counted.of <= 1 ? <>First writer {p.isToday ? 'today' : 'on this page'}.</> : <><b>#{counted.rank}</b> of {counted.of} {p.isToday ? 'today' : 'on this page'}</>;
+  else if (p.saving) rankLine = <>Saving your page…</>;
 
   const primary = (() => {
     if (loggedOut) return { label: 'Log in to save your page', act: p.onLogin, hint: null };
@@ -183,8 +157,8 @@ export const Result = (p: ResultProps) => {
       return { label: 'Pin it to the Wall', act: () => setPreviewPin(true), hint: 'You’ll see it before it goes up.' };
     }
     // deaths lead with sharing; once shared, a returning player is one tap from writing again
-    if (counted.commented) return { label: 'Practice again', act: p.onPractice, hint: 'Practice only. Your official run stays as it is.' };
-    return { label: 'Share your famous last words', act: () => p.onComment('piece'), hint: 'Preview your comment before posting.' };
+    if (counted.commented) return { label: 'Practice again', act: p.onPractice, hint: null };
+    return { label: 'Share your famous last words', act: () => p.onComment('piece'), hint: null };
   })();
 
   return (
@@ -283,18 +257,6 @@ export const Result = (p: ResultProps) => {
               <FlameIcon size={18} /> {player.streak}-day streak{player.best > player.streak ? ` · best ${player.best}` : ''}
             </p>
           )}
-          {stats && stats.played > 1 && (
-            <p className="mt-2 text-[15px] leading-snug">
-              {p.isToday ? 'Today' : 'On this page'} <b>{pct(stats.survived, stats.played)}%</b> of {stats.played} survived without {L}.
-              {stats.deadliest && (
-                <>
-                  {' '}
-                  Deadliest word: <b>“{stats.deadliest.word}”</b> (killed {stats.deadliest.count}).
-                </>
-              )}
-            </p>
-          )}
-
         </section>
       </div>
 

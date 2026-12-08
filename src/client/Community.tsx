@@ -3,7 +3,7 @@ import { showLoginPrompt, showToast } from '@devvit/web/client';
 import type { GraveyardResponse, Piece, SharedLine, WallResponse, Yesterday } from '../shared/api';
 import { prettyDay } from '../shared/day';
 import { api, openComment } from './lib';
-import { DotsIcon, HeartIcon, SkullIcon, Spinner, TombIcon, BannedStamp } from './ui';
+import { BannedStamp, BurntPile, DotsIcon, HeartIcon, SkullIcon, Spinner } from './ui';
 
 const toast = (text: string) => {
   try {
@@ -28,6 +28,8 @@ const ago = (ts: number, at: number): string => {
   const h = Math.round(m / 60);
   return `${h}h ago`;
 };
+
+const TILTS = [-1.2, 0.8, -0.5, 1.1, -0.9];
 
 const PieceCard = ({
   piece,
@@ -81,7 +83,14 @@ const PieceCard = ({
   };
 
   return (
-    <article className="card relative px-4 pb-3 pt-4" style={piece.hidden ? { opacity: 0.6, outline: '2px dashed var(--stamp)' } : undefined}>
+    <article
+      className="scrap"
+      style={{
+        transform: `rotate(${TILTS[[...piece.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % TILTS.length]}deg)`,
+        ...(piece.hidden ? { opacity: 0.6, outline: '2px dashed var(--stamp)' } : {}),
+      }}
+    >
+      <span className="scrap-pin" aria-hidden="true" />
       <p className="typeset">{piece.text.trim()}</p>
       <div className="mt-3 flex items-end gap-2 text-[13px]">
         <div className="min-w-0 flex-1">
@@ -172,7 +181,8 @@ const FatalLine = ({ line, letter, died }: { line: string; letter: string; died:
 
 /** Last words players chose to post as comments on this post (real comments, read back). */
 export const SharedLines = ({ lines, letter, title }: { lines: SharedLine[]; letter: string; title: string }) => (
-  <div className="card px-5 py-4">
+  <div className="scrap" style={{ transform: 'rotate(-0.6deg)' }}>
+    <span className="scrap-pin" aria-hidden="true" />
     <p className="smallcaps">{title}</p>
     <ul className="mt-2 flex flex-col gap-3">
       {lines.map((l) => (
@@ -248,7 +258,7 @@ export const Wall = ({
             The Wall
           </h2>
           <p className="muted mt-1 text-[14px]">
-            {isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Sixty seconds each, not one {letter.toUpperCase()}.
+            {isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Not one {letter.toUpperCase()}.
           </p>
         </div>
         {data && data.pieces.length >= 2 && (
@@ -289,9 +299,12 @@ export const Wall = ({
         </p>
       )}
       {data && data.pieces.length === 0 && (
-        <div className="card px-5 py-5 text-center">
-          <p className="t-display text-[26px]">No survivors pinned yet.</p>
-          <p className="muted mt-1 text-[14px]">Survive 60 seconds without {letter.toUpperCase()} and your piece goes up here.</p>
+        <div className="flex items-center gap-4 py-4">
+          <svg width="56" height="64" viewBox="0 0 56 64" aria-hidden="true">
+            <rect x="6" y="10" width="44" height="50" rx="2" fill="none" stroke="var(--spent)" strokeWidth="1.5" strokeDasharray="4 4" transform="rotate(-3 28 35)" />
+            <circle cx="28" cy="10" r="6" fill="var(--stamp)" />
+          </svg>
+          <p className="t-display text-[24px] leading-tight">No pages pinned yet.</p>
         </div>
       )}
       <div className="flex flex-col gap-3">
@@ -315,7 +328,6 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Could not load the Graveyard.'));
   }, []);
 
-  const deaths = data ? data.stats.letterDeaths + data.stats.silenceDeaths : 0;
   const max = data ? Math.max(1, ...data.hist) : 1;
 
   return (
@@ -324,7 +336,7 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
         The Graveyard
       </h2>
       <p className="muted mt-1 text-[14px]">
-        The words that killed us {isToday ? 'today' : 'on this page'}. Every number here is a real run.
+        The words that killed us {isToday ? 'today' : 'on this page'}.
       </p>
       {error && <p >{error}</p>}
       {!data && !error && (
@@ -333,36 +345,20 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
         </p>
       )}
       {data && data.stats.played === 0 && (
-        <div className="card mt-3 px-5 py-8 text-center">
-          <p className="t-display text-[30px]">No words have claimed a writer yet.</p>
-          <p className="muted mt-1 text-[14px]">When someone types the banned letter or goes quiet, the word lands here.</p>
+        <div className="mt-3 flex items-center gap-4 py-4">
+          <BurntPile words={[{ word: '…', count: 1 }]} />
+          <p className="t-display text-[24px] leading-tight">Nobody has burned yet.</p>
         </div>
       )}
       {data && data.stats.played > 0 && (
         <div className="mt-3 flex flex-col gap-3">
           {data.shared?.length > 0 && <SharedLines lines={data.shared} letter={letter} title="Last lines, shared by their writers" />}
-          <div className="card px-5 py-4">
-            <p className="smallcaps">Deadliest words</p>
+          <div className="py-2">
+            <p className="smallcaps mb-3">The pile</p>
             {data.fatal.length === 0 ? (
-              <p className="muted mt-2 text-[14px]">Nobody has typed the {letter.toUpperCase()} yet. Everyone who died stopped typing.</p>
+              <p className="t-type text-[13px] muted">No {letter.toUpperCase()} typed yet. Everyone who died went quiet.</p>
             ) : (
-              <ol className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {data.fatal.map((f, i) => (
-                  <li
-                    key={f.word}
-                    className="paper-flat flex items-center gap-2 rounded px-3 pb-2 pt-2"
-                    data-rank={i}
-                  >
-                    <span className="muted">
-                      <TombIcon />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="t-display block truncate text-[26px] leading-none">{f.word}</span>
-                      <span className="muted block text-[12px]">killed {f.count}</span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
+              <BurntPile words={data.fatal} />
             )}
           </div>
 
@@ -401,8 +397,7 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
               </p>
             )}
             <p className="mt-3 text-[14px]">
-              {deaths} died: <b>{data.stats.letterDeaths}</b> typed the {letter.toUpperCase()}, <b>{data.stats.silenceDeaths}</b> stopped typing.{' '}
-              <b>{data.stats.survived}</b> survived (the last bar).
+              <b>{data.stats.letterDeaths}</b> typed {letter.toUpperCase()} · <b>{data.stats.silenceDeaths}</b> went quiet · <b>{data.stats.survived}</b> survived
             </p>
           </div>
         </div>
