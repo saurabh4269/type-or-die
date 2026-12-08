@@ -70,7 +70,7 @@ export const VerdictCard = ({ day, run, username }: { day: Day; run: RunView; us
             Survived
           </WordStamp>
         </div>
-        <p className="smallcaps">No. {day.number} · {day.prompt}</p>
+        <p className="smallcaps pr-36">No. {day.number} · {day.prompt}</p>
         <h2 className="t-serif mt-1 text-[22px] italic leading-tight">60 seconds, never stopped, not a single {L}</h2>
         <div className="rule my-3" />
         <p className="typeset dropcap">{run.text.trim()}</p>
@@ -157,18 +157,22 @@ export const Result = (p: ResultProps) => {
       <>Practice run. It doesn’t touch the board.</>
     );
   } else if (loggedOut) {
-    rankLine = <>Log in and this page goes on today’s board. Only your first run counts.</>;
+    rankLine = <>Log in and this page goes on the board. Only your first run counts.</>;
   } else if (counted) {
     rankLine =
       counted.of <= 1 ? (
-        <>You’re the first writer today. Come back tonight to see where you land.</>
+        p.isToday ? (
+          <>You’re the first writer today. Come back tonight to see where you land.</>
+        ) : (
+          <>You’re the first writer on this page. Check back later to see where you land.</>
+        )
       ) : counted.of < 5 ? (
         <>
-          You’re writer #{counted.of} today, ranked <b>#{counted.rank}</b>. More pages come in all day.
+          You’re writer #{counted.of} {p.isToday ? 'today' : 'on this page'}, ranked <b>#{counted.rank}</b>. More pages come in all day.
         </>
       ) : (
         <>
-          Better than <b>{counted.percentile ?? 0}%</b> of {counted.of} writers today (#{counted.rank}).
+          Better than <b>{counted.percentile ?? 0}%</b> of {counted.of} writers {p.isToday ? 'today' : 'on this page'} (#{counted.rank}).
         </>
       );
   } else if (p.saving) {
@@ -327,7 +331,7 @@ export const CommentSheet = ({
             maxLength={300}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="e.g. “E day is cruel.”"
+            placeholder={`e.g. “${day.letter.toUpperCase()} day is cruel.”`}
           />
         </label>
         <p className="muted mt-2 text-[13px]">Posted {where}. Nothing is posted until you tap Post.</p>

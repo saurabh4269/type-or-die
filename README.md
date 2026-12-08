@@ -10,6 +10,29 @@ A daily writing-survival game that lives inside a Reddit post, built on Reddit's
 - Demo post (today's page): https://www.reddit.com/r/type_or_die_dev/comments/1yfmxhg/
 - Yesterday's page (archive demo): https://www.reddit.com/r/type_or_die_dev/comments/1yfn080/
 
+## Screenshots
+Every screenshot is from the real app on Reddit in Safari, showing real runs. Nothing is mocked.
+
+| Feed card (desktop) | Feed card (390 px) | Writing (390 px) |
+|---|---|---|
+| ![feed card](media/feed-card-desktop.png) | ![feed card mobile](media/feed-card-mobile.png) | ![writing](media/writing-mobile.png) |
+
+| Survived (practice run, 390 px) | You stopped (390 px) | Graveyard (390 px) | Comment preview (desktop) |
+|---|---|---|---|
+| ![survived](media/survived-mobile.png) | ![famous last words](media/famous-last-words-mobile.png) | ![graveyard](media/graveyard-mobile.png) | ![comment preview](media/comment-preview-desktop.png) |
+
+## Verified on Reddit (Dec 8, 2026, Safari)
+- **Desktop:**
+  - Real run on No. 8 (no V): stopped at 0:42 with 73 words; the server log records `finish … silence 73w 42.8s`.
+  - Wall and Graveyard tabs work.
+  - **Comment my score** shows a preview, then posts a reply under the pinned comment as the player.
+- **Yesterday's page** (No. 7, no Q): real run, stopped at 0:52 with 99 words. It is scored on that day's board.
+- **390×844:**
+  - The feed card fits with no scrolling.
+  - The result screen and Graveyard work.
+  - A practice run **survived 60 s** (typeset card with the SURVIVED stamp). Practice runs don't touch the board.
+- Every number shown in the screenshots comes from these runs.
+
 ## How to play
 1. Open today's **Type or Die No. N** post. The feed card shows the rule, today's banned letter in a red stamp, the prompt (e.g. *"Convince a pigeon to move out of your way."*), this week's letters, and real stats from today's writers.
 2. Tap **Start typing**, tap the page, and type. The clock starts on your first key.
