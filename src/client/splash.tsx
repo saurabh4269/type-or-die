@@ -26,9 +26,11 @@ export const Splash = () => {
       .catch(() => setFailed(true));
   }, []);
 
-  // Expanded mode is the normal path. Some hosts ignore or reject the request (seen on desktop
-  // Safari for an installed, non-playtest build), so if nothing has taken focus after 6 s, play inline in this same
-  // frame, as reddit/docs/docs/capabilities/server/launch_screen_and_entry_points/launch_screen_customization.md suggests.
+  // Expanded mode is the normal path. If the host rejects it, play inline in this same frame, as
+  // reddit/docs/docs/capabilities/server/launch_screen_and_entry_points/launch_screen_customization.md
+  // suggests. If it is merely slow (seen on a loaded desktop Safari: the modal took 10+ s), offer
+  // an inline link after 6 s instead of navigating, so a late modal never races an inline game.
+  const [slow, setSlow] = useState(false);
   const playInline = () => window.location.assign('game.html');
   const open = (e: MouseEvent<HTMLButtonElement>) => {
     let left = false;
@@ -43,7 +45,7 @@ export const Splash = () => {
       return;
     }
     window.setTimeout(() => {
-      if (!left && document.visibilityState === 'visible') playInline();
+      if (!left && document.visibilityState === 'visible') setSlow(true);
     }, 6000);
   };
 
@@ -138,8 +140,8 @@ export const Splash = () => {
         </p>
         {mineLine && <p className="truncate text-[12px] muted">{statsLine}</p>}
 
-        <button type="button" onClick={open} className="btn btn-stamp mt-3 w-full">
-          {mine ? 'See your page & the Wall' : 'Start typing'}
+        <button type="button" onClick={slow ? playInline : open} className="btn btn-stamp mt-3 w-full">
+          {slow ? 'Not opening? Play right here' : mine ? 'See your page & the Wall' : 'Start typing'}
         </button>
       </div>
     </div>
