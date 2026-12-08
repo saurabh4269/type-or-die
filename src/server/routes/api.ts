@@ -8,13 +8,14 @@ import type {
   FinishRequest,
   FinishResponse,
   GraveyardResponse,
+  SharedLine,
   InitResponse,
   StartRequest,
   StartResponse,
   WallResponse,
 } from '../../shared/api';
 import { dayFor, isDayKey, stripOf, todayKey } from '../../shared/day';
-import { pieceComment, scoreComment } from '../../shared/text';
+import { maskProfanity, pieceComment, scoreComment } from '../../shared/text';
 import {
   getDayStats,
   getGraveyard,
@@ -195,9 +196,42 @@ api.post('/wall/moderate', async (c) => {
   return c.json({ type: 'moderate', ok: true });
 });
 
+// "My famous last words on …" comments (the pieceComment template in src/shared/text.ts), read back
+// from the post so the Graveyard can show the whole line its author chose to publish. Cached 60 s.
+const LAST_WORDS = /^My famous last words on [\s\S]*?(?:typed the \S+ in “([^”]*)” at ([\d:]+)|stopped typing at ([\d:]+)):\s*\n\s*\n> ?(.+)/;
+const sharedLines = async (d: string): Promise<SharedLine[]> => {
+  const key = `lwc:${d}`;
+  const cached = await redis.get(key);
+  if (cached) return JSON.parse(cached) as SharedLine[];
+  const postId = await redis.get(`post:${d}`);
+  if (!postId) return [];
+  const out: SharedLine[] = [];
+  try {
+    const comments = await reddit.getComments({ postId: postId as `t3_${string}`, limit: 300, pageSize: 100 }).all();
+    for (const cm of comments) {
+      if (cm.removed || cm.spam) continue;
+      const m = LAST_WORDS.exec(cm.body ?? '');
+      if (!m) continue;
+      out.push({
+        username: cm.authorName,
+        line: maskProfanity(m[4]!.trim()),
+        word: m[1] ? maskProfanity(m[1]) : null,
+        at: (m[2] ?? m[3])!,
+        permalink: cm.permalink,
+      });
+    }
+  } catch (error) {
+    console.error('reading comments failed', error);
+  }
+  await redis.set(key, JSON.stringify(out));
+  await redis.expire(key, 60);
+  return out;
+};
+
 api.get('/graveyard', async (c) => {
-  const g = await getGraveyard(postDay());
-  return c.json<GraveyardResponse>({ type: 'graveyard', ...g });
+  const d = postDay();
+  const [g, shared] = await Promise.all([getGraveyard(d), sharedLines(d)]);
+  return c.json<GraveyardResponse>({ type: 'graveyard', ...g, shared });
 });
 
 // Posts a comment as the player. Called only after they tap "Post comment" on a preview.
@@ -238,6 +272,7 @@ api.post('/comment', async (c) => {
       runAs: 'USER',
     });
     await updateStored(d, user.userId, { commented: true });
+    await redis.del(`lwc:${d}`);
     console.log(`comment ${d} u/${user.username} ${body.kind} ${topLevel ? 'top-level' : 'reply-to-pin'}`);
     return c.json<CommentResponse>({ type: 'comment', commentId: comment.id, topLevel: parent === postId });
   } catch (error) {

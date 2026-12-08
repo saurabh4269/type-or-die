@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { showLoginPrompt, showToast } from '@devvit/web/client';
-import type { GraveyardResponse, Piece, WallResponse, Yesterday } from '../shared/api';
+import type { GraveyardResponse, Piece, SharedLine, WallResponse, Yesterday } from '../shared/api';
 import { prettyDay } from '../shared/day';
-import { api } from './lib';
+import { api, openComment } from './lib';
 import { DotsIcon, HeartIcon, SkullIcon, Spinner, TombIcon, BannedStamp } from './ui';
 
 const toast = (text: string) => {
@@ -157,20 +157,71 @@ const PieceCard = ({
   );
 };
 
+/** The fatal letter, underlined in red, at the end of a shared last line. */
+const FatalLine = ({ line, letter, died }: { line: string; letter: string; died: boolean }) => {
+  const i = died ? line.toLowerCase().lastIndexOf(letter.toLowerCase()) : -1;
+  if (i < 0) return <>{line}</>;
+  return (
+    <>
+      {line.slice(0, i)}
+      <span className="fatal">{line[i]}</span>
+      {line.slice(i + 1)}
+    </>
+  );
+};
+
+/** Last words players chose to post as comments on this post (real comments, read back). */
+export const SharedLines = ({ lines, letter, title }: { lines: SharedLine[]; letter: string; title: string }) => (
+  <div className="card px-5 py-4">
+    <p className="smallcaps">{title}</p>
+    <ul className="mt-2 flex flex-col gap-3">
+      {lines.map((l) => (
+        <li key={l.permalink}>
+          <p className="t-serif text-[19px] leading-snug">
+            <FatalLine line={l.line.startsWith('…') ? l.line : `…${l.line}`} letter={letter} died={Boolean(l.word)} />
+          </p>
+          <p className="t-type mt-1 flex flex-wrap items-center gap-x-2 text-[12px] muted">
+            <span>
+              u/{l.username} · {l.word ? `typed the ${letter.toUpperCase()} at ${l.at}` : `went quiet at ${l.at}`}
+            </span>
+            <button type="button" className="link" onClick={() => openComment(l.permalink)}>
+              Read the comment
+            </button>
+          </p>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
+const useShared = () => {
+  const [shared, setShared] = useState<SharedLine[] | null>(null);
+  useEffect(() => {
+    api<GraveyardResponse>('/api/graveyard')
+      .then((r) => setShared(r.shared ?? []))
+      .catch(() => setShared([]));
+  }, []);
+  return shared;
+};
+
 export const Wall = ({
   loggedIn,
   isMod,
   at,
   letter,
   isToday,
+  yesterday,
 }: {
   loggedIn: boolean;
   isMod: boolean;
   at: number;
   letter: string;
   isToday: boolean;
+  /** yesterday's ribbon: leads a quiet Wall, follows a busy one */
+  yesterday?: ReactNode;
 }) => {
   const [sort, setSort] = useState<'hearts' | 'new'>('hearts');
+  const shared = useShared();
   const [data, setData] = useState<WallResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -200,6 +251,7 @@ export const Wall = ({
             {isToday ? 'Today’s survivors.' : 'This page’s survivors.'} Sixty seconds each, not one {letter.toUpperCase()}.
           </p>
         </div>
+        {data && data.pieces.length >= 2 && (
         <div className="flex gap-1 text-[13px]" role="tablist" aria-label="Sort">
           {(['hearts', 'new'] as const).map((s) => (
             <button
@@ -220,7 +272,16 @@ export const Wall = ({
             </button>
           ))}
         </div>
+        )}
       </header>
+      {data && data.pieces.length < 2 && (
+        <div className="mb-3 flex flex-col gap-3">
+          {yesterday}
+          {shared && shared.length > 0 && (
+            <SharedLines lines={shared} letter={letter} title={isToday ? 'Famous last words, shared today' : 'Famous last words, shared on this page'} />
+          )}
+        </div>
+      )}
       {error && <p >{error}</p>}
       {!data && !error && (
         <p className="t-type" >
@@ -228,9 +289,9 @@ export const Wall = ({
         </p>
       )}
       {data && data.pieces.length === 0 && (
-        <div className="card px-5 py-8 text-center">
-          <p className="t-display text-[30px]">No survivors yet.</p>
-          <p className="muted mt-1 text-[14px]">The Wall is waiting for its first piece. Survive 60 seconds and pin yours.</p>
+        <div className="card px-5 py-5 text-center">
+          <p className="t-display text-[26px]">No survivors pinned yet.</p>
+          <p className="muted mt-1 text-[14px]">Survive 60 seconds without {letter.toUpperCase()} and your piece goes up here.</p>
         </div>
       )}
       <div className="flex flex-col gap-3">
@@ -238,6 +299,7 @@ export const Wall = ({
           <PieceCard key={p.id} piece={p} loggedIn={loggedIn} isMod={isMod} at={at} onChange={(np) => update(p.id, np)} />
         ))}
       </div>
+      {data && data.pieces.length >= 2 && yesterday ? <div className="mt-4">{yesterday}</div> : null}
     </section>
   );
 };
@@ -278,6 +340,7 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
       )}
       {data && data.stats.played > 0 && (
         <div className="mt-3 flex flex-col gap-3">
+          {data.shared?.length > 0 && <SharedLines lines={data.shared} letter={letter} title="Last lines, shared by their writers" />}
           <div className="card px-5 py-4">
             <p className="smallcaps">Deadliest words</p>
             {data.fatal.length === 0 ? (
@@ -307,7 +370,7 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
             <p className="smallcaps">When people died (n = {data.stats.played})</p>
             <div className="mt-3 flex h-28 items-end gap-[3px]" role="img" aria-label="Deaths by time, five-second buckets">
               {data.hist.map((v, i) => (
-                <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1" title={i === 12 ? `${v} survived` : `${v} died ${BUCKET_LABELS[i]}–${Number(BUCKET_LABELS[i]) + 5}s`}>
+                <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1" title={i === 12 ? `${v} survived` : `${v} died at ${BUCKET_LABELS[i]}–${Number(BUCKET_LABELS[i]) + 4} s`}>
                   <span className="t-type text-[10px] muted">{v || ''}</span>
                   <div
                     style={{
@@ -325,10 +388,18 @@ export const Graveyard = ({ letter, isToday }: { letter: string; isToday: boolea
             <div className="mt-1 flex gap-[3px] text-[10px] muted t-type">
               {data.hist.map((_, i) => (
                 <span key={i} className="flex-1 text-center">
-                  {i === 12 ? '60' : i % 2 === 0 ? `${BUCKET_LABELS[i]}` : ''}
+                  {i === 12 ? 'lived' : i % 2 === 0 ? `${BUCKET_LABELS[i]}s` : ''}
                 </span>
               ))}
             </div>
+            {data.hist.some((v, i) => i < 12 && v > 0) && (
+              <p className="t-type mt-2 text-[12px]">
+                {data.hist
+                  .map((v, i) => (i < 12 && v > 0 ? `${v} died at ${BUCKET_LABELS[i]}–${Number(BUCKET_LABELS[i]) + 4} s` : null))
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
             <p className="mt-3 text-[14px]">
               {deaths} died: <b>{data.stats.letterDeaths}</b> typed the {letter.toUpperCase()}, <b>{data.stats.silenceDeaths}</b> stopped typing.{' '}
               <b>{data.stats.survived}</b> survived (the last bar).

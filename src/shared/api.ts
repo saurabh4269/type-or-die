@@ -110,7 +110,11 @@ export type GraveyardResponse = {
   /** 12 five-second buckets of death time, then survivors */
   hist: number[];
   stats: DayStats;
+  /** last words players chose to post as comments on this day's post (read from the real comments) */
+  shared: SharedLine[];
 };
+
+export type SharedLine = { username: string; line: string; word: string | null; at: string; permalink: string };
 
 export type CommentRequest = { dayKey: string; kind: 'score' | 'piece'; message: string };
 export type CommentResponse = { type: 'comment'; commentId: string; topLevel: boolean };

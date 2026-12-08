@@ -124,7 +124,7 @@ http
       if (p === '/api/wall/report' || p === '/api/wall/moderate') return json(res, 200, { ok: true });
       if (p === '/api/graveyard') {
         const fatal = [...state.fatal.entries()].sort((a, b) => b[1] - a[1]).map(([word, count]) => ({ word, count }));
-        return json(res, 200, { type: 'graveyard', fatal, hist: state.hist, stats: stats() });
+        return json(res, 200, { type: 'graveyard', fatal, hist: state.hist, stats: stats(), shared: state.mine && state.mine.commented && state.mine.outcome !== 'survived' ? [{ username: state.username, line: lastWords(state.mine.text, state.mine.fatalIndex ?? state.mine.text.length).text, word: state.mine.fatalWord, at: '0:13', permalink: '/r/mock/comments/x/y/c1/' }] : [] });
       }
       if (p === '/api/comment') {
         const b = await body(req);

@@ -165,7 +165,18 @@ export const App = () => {
         .then((r) => {
           pending.current = null;
           storage.del(`tt:pending:${req.dayKey}`);
-          setInit((prev) => (prev ? { ...prev, mine: r.mine, stats: r.stats, player: r.player } : prev));
+          setInit((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  mine: r.mine,
+                  stats: r.stats,
+                  player: r.player,
+                  // light today's match (or burn it) without a reload
+                  week: prev.week.map((w) => (w.dayKey === dayKey && r.mine ? { ...w, outcome: r.mine.outcome } : w)),
+                }
+              : prev
+          );
           setRunPractice(r.practice || isPractice);
           if (!r.practice && r.mine) setRun(fromMine(r.mine));
         })
@@ -181,7 +192,7 @@ export const App = () => {
         })
         .finally(() => setSaving(false));
     },
-    [username]
+    [username, dayKey]
   );
 
   const onStart = useCallback(() => {
@@ -295,9 +306,18 @@ export const App = () => {
   const below = (
     <div className="flex flex-col gap-4">
       <div className="rule-soft" />
-      <p className="text-[15px] leading-snug">
-        Every new real word scores. Mashing keys scores nothing. Your first run on this page counts.
-      </p>
+      {isPracticeRun ? (
+        <p className="text-[15px] leading-snug">
+          <b>Practice only.</b>{' '}
+          {init?.mine
+            ? `Your official run: ${init.mine.score} words${init.mine.outcome === 'survived' ? ', survived' : ''}. This one won’t change it.`
+            : 'Your official run is already saved. This one won’t change it.'}
+        </p>
+      ) : (
+        <p className="text-[15px] leading-snug">
+          Every new real word scores. Mashing keys scores nothing. Your first run on this page counts.
+        </p>
+      )}
       <label className="flex cursor-pointer items-start gap-3 text-[14px]">
         <input
           type="checkbox"
@@ -310,10 +330,13 @@ export const App = () => {
           className="mt-1 h-4 w-4 accent-[#b83825]"
         />
         <span>
-          <b>Hardcore</b> <span className="muted">· no backspace, and your words blur after 2 seconds. Earns a skull on the Wall.</span>
+          <b>Hardcore</b>{' '}
+          <span className="muted">
+            · this run: no backspace, and each word blurs 2 seconds after you type it.
+            {isPracticeRun ? '' : ' Survive it for a skull on the Wall.'}
+          </span>
         </span>
       </label>
-      {isPracticeRun && <p className="smallcaps">Practice run · your first page already counted</p>}
       {!username && init && <p className="smallcaps">Playing logged out · log in to put your page on the board</p>}
       {init?.week ? (
         <div>
@@ -430,8 +453,14 @@ export const App = () => {
 
         {tab === 'wall' && (
           <div className="mx-auto flex max-w-[720px] flex-col gap-4 px-4 pb-6 pt-4 sm:px-6">
-            <Wall loggedIn={Boolean(username)} isMod={init?.isMod ?? false} at={at} letter={day.letter} isToday={init?.isToday ?? true} />
-            {init?.yesterday && <YesterdayRibbon y={init.yesterday} onOpen={openPost} />}
+            <Wall
+              loggedIn={Boolean(username)}
+              isMod={init?.isMod ?? false}
+              at={at}
+              letter={day.letter}
+              isToday={init?.isToday ?? true}
+              yesterday={init?.yesterday ? <YesterdayRibbon y={init.yesterday} onOpen={openPost} /> : null}
+            />
           </div>
         )}
         {tab === 'graveyard' && (

@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
 import { coverFor, dayFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { api } from './lib';
-import { ArrowIcon, MatchStrip } from './ui';
+import { ArrowIcon, CoverArt, MatchStrip } from './ui';
 import art from './assets/matchbook.webp';
 
 const postDay = (): string => {
@@ -85,13 +85,7 @@ export const Splash = () => {
         </p>
       </header>
 
-      <img
-        src={art}
-        alt=""
-        aria-hidden="true"
-        className="art min-h-0 flex-[1_1_150px]"
-        style={{ maxHeight: 230, objectPosition: '50% 38%' }}
-      />
+      <CoverArt src={art} bg={cover.bg} weekday={day.weekday} className="min-h-0 flex-[1_1_96px]" style={{ maxHeight: 138 }} />
 
       <div className="flex flex-none flex-col px-4 pb-3 pt-3 sm:px-5">
         <div className="flex items-start gap-4 sm:gap-6">
@@ -119,6 +113,9 @@ export const Splash = () => {
         {info?.week ? (
           <div className="mt-2">
             <MatchStrip week={info.week} current={dayKey} compact />
+            <p className="smallcaps mt-1 text-center" style={{ fontSize: 9.5 }}>
+              lit = survived · burnt = died · outline = no run
+            </p>
           </div>
         ) : null}
         <div className="rule mt-2" />

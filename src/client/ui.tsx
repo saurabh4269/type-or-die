@@ -238,3 +238,28 @@ export const MatchStrip = ({ week, current, compact = false }: { week: StripMark
     </ol>
   );
 };
+
+/**
+ * The matchbook illustration, recoloured and recropped per edition: a `color` blend layer in the
+ * day's cover colour turns the art into that day's duotone, and the crop shifts by weekday, so two
+ * consecutive feed cards never show the same picture.
+ */
+const CROPS = ['50% 40%', '22% 55%', '78% 30%', '38% 70%', '64% 48%', '12% 36%', '88% 62%'];
+export const CoverArt = ({
+  src,
+  bg,
+  weekday,
+  className = '',
+  style,
+}: {
+  src: string;
+  bg: string;
+  weekday: number;
+  className?: string;
+  style?: CSSProperties;
+}) => (
+  <div className={`relative overflow-hidden ${className}`} style={style} aria-hidden="true">
+    <img src={src} alt="" className="art absolute inset-0 h-full" style={{ objectPosition: CROPS[weekday % 7] }} />
+    <div className="absolute inset-0" style={{ background: bg, mixBlendMode: 'color', opacity: 0.85 }} />
+  </div>
+);

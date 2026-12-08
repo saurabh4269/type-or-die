@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { DayStats, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
-import { api, tomorrowLine } from './lib';
-import { fmtClock, todayKey, type Day } from '../shared/day';
+import type { DayStats, GraveyardResponse, MyResult, Outcome, PlayerStats, WallResponse } from '../shared/api';
+import { api, openComment, tomorrowLine } from './lib';
+import { coverFor, fmtClock, todayKey, type Day } from '../shared/day';
 import { pieceComment, scoreComment } from '../shared/text';
 import { tokenAt } from '../shared/words';
-import { ArrowIcon, FlameIcon, SkullIcon } from './ui';
+import { ArrowIcon, CoverArt, FlameIcon, SkullIcon } from './ui';
 import art from './assets/matchbook.webp';
 
 /** What the result screen needs to draw a run, counted or not. */
@@ -127,6 +127,18 @@ export const Result = (p: ResultProps) => {
       live = false;
     };
   }, [counted?.pinned]);
+  // the player's own shared comment, read back from the post, for "View my comment"
+  const [myComment, setMyComment] = useState<string | null>(null);
+  useEffect(() => {
+    if (!counted?.commented || !p.username) return;
+    let live = true;
+    api<GraveyardResponse>('/api/graveyard')
+      .then((r) => live && setMyComment(r.shared?.find((l) => l.username === p.username)?.permalink ?? null))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [counted?.commented, p.username]);
   const L = day.letter.toUpperCase();
   const loggedOut = !p.username;
 
@@ -170,14 +182,9 @@ export const Result = (p: ResultProps) => {
       if (counted.pinned) return { label: 'See it on the Wall', act: p.onWall, hint: null };
       return { label: 'Pin it to the Wall', act: () => setPreviewPin(true), hint: 'You’ll see it before it goes up.' };
     }
-    // deaths always lead with sharing: comments are where the subreddit sees the community
-    return {
-      label: 'Share your famous last words',
-      act: () => p.onComment('piece'),
-      hint: counted.commented
-        ? 'You already shared once. Another line goes in as a new comment, after a preview.'
-        : 'Preview your comment before posting.',
-    };
+    // deaths lead with sharing; once shared, a returning player is one tap from writing again
+    if (counted.commented) return { label: 'Practice again', act: p.onPractice, hint: 'Practice only. Your official run stays as it is.' };
+    return { label: 'Share your famous last words', act: () => p.onComment('piece'), hint: 'Preview your comment before posting.' };
   })();
 
   return (
@@ -191,7 +198,7 @@ export const Result = (p: ResultProps) => {
         </div>
         <div className="rule mt-2" />
       </header>
-      <img src={art} alt="" aria-hidden="true" className="art mt-3 h-[127px]" style={{ objectPosition: '50% 62%' }} />
+      <CoverArt src={art} bg={coverFor(day.dayKey).bg} weekday={day.weekday} className="mt-3 h-[110px]" />
 
       <div className="px-4 pt-5 sm:px-6">
         <VerdictCard day={day} run={run} username={p.username} />
@@ -202,6 +209,39 @@ export const Result = (p: ResultProps) => {
             <ArrowIcon />
           </button>
           {primary.hint && <p className="muted mt-2 text-[15px]">{primary.hint}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!loggedOut && counted && !p.practice && counted.outcome !== 'survived' && counted.commented && (
+              <button type="button" className="btn btn-ghost" onClick={() => (myComment ? openComment(myComment) : p.onComment('piece'))}>
+                {myComment ? 'View my comment' : 'Share another line'}
+              </button>
+            )}
+            {!loggedOut && counted && !p.practice && counted.outcome === 'survived' && (
+              <button type="button" className="btn btn-ghost" onClick={() => p.onComment('piece')}>
+                Post my piece
+              </button>
+            )}
+            {!loggedOut && counted && !p.practice && counted.outcome !== 'survived' && (
+              <button type="button" className="btn btn-ghost" onClick={p.onGraveyard}>
+                Visit the Graveyard
+              </button>
+            )}
+            {!(p.practice || !counted) && !(counted.outcome !== 'survived' && counted.commented) && (
+              <button type="button" className="btn btn-ghost" onClick={p.onPractice}>
+                Practice run
+              </button>
+            )}
+            {!loggedOut && counted && !p.practice && (
+              <button type="button" className="btn btn-ghost" onClick={() => p.onComment('score')}>
+                Comment my score
+              </button>
+            )}
+            {loggedOut && (
+              <button type="button" className="btn btn-ghost" onClick={p.onPractice}>
+                Try again
+              </button>
+            )}
+          </div>
+
           {day.dayKey === todayKey() && <p className="t-type mt-3 text-[12px] muted">{tomorrowLine()}</p>}
 
           {p.saveError && (
@@ -255,33 +295,6 @@ export const Result = (p: ResultProps) => {
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {!loggedOut && counted && !p.practice && (
-              <button type="button" className="btn btn-ghost" onClick={() => p.onComment('score')}>
-                Comment my score
-              </button>
-            )}
-            {!loggedOut && counted && !p.practice && counted.outcome === 'survived' && (
-              <button type="button" className="btn btn-ghost" onClick={() => p.onComment('piece')}>
-                Post my piece
-              </button>
-            )}
-            {!loggedOut && counted && !p.practice && counted.outcome !== 'survived' && (
-              <button type="button" className="btn btn-ghost" onClick={p.onGraveyard}>
-                Visit the Graveyard
-              </button>
-            )}
-            {!(p.practice || !counted) && (
-              <button type="button" className="btn btn-ghost" onClick={p.onPractice}>
-                Practice run
-              </button>
-            )}
-            {loggedOut && (
-              <button type="button" className="btn btn-ghost" onClick={p.onPractice}>
-                Try again
-              </button>
-            )}
-          </div>
         </section>
       </div>
 

@@ -1,3 +1,4 @@
+import { navigateTo } from '@devvit/web/client';
 import type { ErrorResponse } from '../shared/api';
 import { unpackDictionary, type Dictionary } from '../shared/words';
 import wordsUrl from '../shared/words.txt?url';
@@ -92,4 +93,13 @@ export const tomorrowLine = (): string => {
   const hrs = Math.max(0, Math.floor((next.getTime() - now.getTime()) / 3_600_000));
   const mins = Math.max(0, Math.floor(((next.getTime() - now.getTime()) % 3_600_000) / 60_000));
   return `Tomorrow’s letter is drawn at midnight UTC (${local} your time, in ${hrs}h ${mins}m).`;
+};
+
+export const openComment = (permalink: string) => {
+  const url = permalink.startsWith('http') ? permalink : `https://www.reddit.com${permalink}`;
+  try {
+    navigateTo(url);
+  } catch {
+    window.open(url, '_blank', 'noopener');
+  }
 };
