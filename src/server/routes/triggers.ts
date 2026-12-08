@@ -3,7 +3,7 @@ import type { OnAppInstallRequest, TriggerResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
 import { redis } from '@devvit/web/server';
 import { addDays, todayKey } from '../../shared/day';
-import { createDailyPostIfMissing, createPost } from '../core/post';
+import { createDailyPostIfMissing, createPost, pinToTop } from '../core/post';
 
 export const triggers = new Hono();
 
@@ -30,6 +30,7 @@ triggers.post('/on-app-install', async (c) => {
 triggers.post('/on-app-upgrade', async (c) => {
   try {
     const today = await createDailyPostIfMissing();
+    if (!today.created) await pinToTop(today.id);
     const y = addDays(todayKey(), -1);
     let seeded = '';
     if (!(await redis.get(`post:${y}`)) && (await redis.hSetNX('seed', 'yesterday', y))) {

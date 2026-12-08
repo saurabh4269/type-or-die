@@ -10,13 +10,24 @@ const PIN_TEXT = (letter: string) =>
 export const createPost = async (dayKey: string = todayKey()) => {
   const day = dayFor(dayKey);
   const post = await reddit.submitCustomPost({
-    title: `Type or Die No. ${day.number} (${prettyDay(dayKey)}): keep typing for 60 seconds. Today's twist: no letter ${day.letter.toUpperCase()}. “${day.prompt}”`,
+    title: `Type or Die No. ${day.number} (${prettyDay(dayKey)}): keep typing for 60 seconds. ${dayKey === todayKey() ? "Today's twist" : 'Twist'}: no letter ${day.letter.toUpperCase()}. “${day.prompt}”`,
     entry: 'default',
     postData: { dayKey },
   });
   await redis.set(`post:${dayKey}`, post.id);
   await ensurePinnedComment(dayKey, post.id);
+  if (dayKey === todayKey()) await pinToTop(post.id);
   return post;
+};
+
+/** Today's page takes sticky slot 1 (it replaces yesterday's there), so visitors land on it. */
+export const pinToTop = async (postId: string) => {
+  try {
+    const post = await reddit.getPostById(postId as `t3_${string}`);
+    if (!post.stickied) await post.sticky(1);
+  } catch (error) {
+    console.error('sticky failed', error);
+  }
 };
 
 /** One app comment per post, distinguished + stickied. Score-only replies go under it. */
