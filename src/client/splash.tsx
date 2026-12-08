@@ -32,7 +32,7 @@ export const Splash = () => {
   const mine = info?.mine;
   let statsLine: string;
   if (!info) statsLine = failed ? 'A new letter every day.' : ' ';
-  else if (!s || s.played === 0) statsLine = `Nobody has tried today’s letter yet. Go first.`;
+  else if (!s || s.played === 0) statsLine = info.isToday ? `Nobody has tried today’s letter yet. Go first.` : `Nobody has written this page yet. Be the first.`;
   else {
     const pct = Math.round((s.survived / s.played) * 100);
     statsLine = `${s.played} wrote · ${pct}% survived${s.deadliest ? ` · deadliest word: “${s.deadliest.word}”` : ''}`;
