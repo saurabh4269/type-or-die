@@ -226,9 +226,11 @@ export const Result = (p: ResultProps) => {
         {p.saveError && (
           <p className="mt-2 text-[14px]" style={{ color: 'var(--stamp)' }}>
             {p.saveError}{' '}
-            <button type="button" className="link" onClick={p.onRetrySave}>
-              Try again
-            </button>
+            {!p.saveError.startsWith('Not counted') && (
+              <button type="button" className="link" onClick={p.onRetrySave}>
+                Try again
+              </button>
+            )}
           </p>
         )}
 

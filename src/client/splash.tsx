@@ -26,7 +26,26 @@ export const Splash = () => {
       .catch(() => setFailed(true));
   }, []);
 
-  const open = (e: MouseEvent<HTMLButtonElement>) => requestExpandedMode(e.nativeEvent, 'game');
+  // Expanded mode is the normal path. Some hosts ignore or reject the request (seen on desktop
+  // Safari for an installed, non-playtest build), so if nothing has taken focus after 6 s, play inline in this same
+  // frame, as reddit/docs/docs/capabilities/server/launch_screen_and_entry_points/launch_screen_customization.md suggests.
+  const playInline = () => window.location.assign('game.html');
+  const open = (e: MouseEvent<HTMLButtonElement>) => {
+    let left = false;
+    const onBlur = () => (left = true);
+    window.addEventListener('blur', onBlur, { once: true });
+    document.addEventListener('visibilitychange', onBlur, { once: true });
+    try {
+      requestExpandedMode(e.nativeEvent, 'game');
+    } catch (err) {
+      console.error('expanded mode failed, playing inline', err);
+      playInline();
+      return;
+    }
+    window.setTimeout(() => {
+      if (!left && document.visibilityState === 'visible') playInline();
+    }, 6000);
+  };
 
   const s = info?.stats;
   const mine = info?.mine;

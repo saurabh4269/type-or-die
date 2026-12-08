@@ -190,8 +190,11 @@ export const App = () => {
         })
         .catch((e: unknown) => {
           if (e instanceof ApiError && e.status === 400) {
+            // The server refused this run (e.g. failed the plausibility check); retrying cannot help.
             pending.current = null;
             storage.del(`tt:pending:${req.dayKey}`);
+            setSaveError(`Not counted: ${e.message}`);
+            return;
           }
           setSaveError(e instanceof Error ? `Not saved: ${e.message}` : 'Not saved.');
         })
