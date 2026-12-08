@@ -1,6 +1,6 @@
 {
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
-  "name": "tongue-tied",
+  "name": "type-or-die",
   "post": {
     "dir": "dist/client",
     "entrypoints": {
@@ -29,14 +29,14 @@
   "menu": {
     "items": [
       {
-        "label": "Post today's Tongue-Tied",
-        "description": "Create today's Tongue-Tied post",
+        "label": "Post today's Type or Die",
+        "description": "Create today's Type or Die post",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
       },
       {
-        "label": "Post yesterday's Tongue-Tied",
+        "label": "Post yesterday's Type or Die",
         "description": "Create yesterday's page (archive / catch-up)",
         "location": "subreddit",
         "forUserType": "moderator",
