@@ -430,6 +430,7 @@ export const Writer = ({
                   : 'Loading the dictionary…'
               }
               readOnly={!dict}
+              inputMode="text"
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="off"
@@ -440,6 +441,12 @@ export const Writer = ({
               enterKeyHint="enter"
               maxLength={MAX_TEXT}
               onInput={onInput}
+              // Some soft keyboards (iOS predictive text, Android IMEs) commit a whole word at
+              // composition end; re-check then so a suggested word with the banned letter kills
+              // exactly like a typed one.
+              onCompositionEnd={(e) => {
+                if (e.currentTarget.value !== valueRef.current) onInput(e as unknown as FormEvent<HTMLTextAreaElement>);
+              }}
               onPaste={block}
               onDrop={block}
               onCut={hardcore ? block : undefined}

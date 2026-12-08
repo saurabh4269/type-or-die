@@ -92,6 +92,7 @@ export const App = () => {
   const [commentKind, setCommentKind] = useState<'score' | 'piece' | null>(null);
   const [at, setAt] = useState(() => clock());
   const [vvh, setVvh] = useState<number | null>(null);
+  const [vvTop, setVvTop] = useState(0);
   const pending = useRef<FinishRequest | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const runHardcore = useRef(hardcore);
@@ -128,6 +129,9 @@ export const App = () => {
     if (!vv) return;
     const onResize = () => {
       setVvh(vv.height);
+      // iOS scrolls the layout viewport when the keyboard opens; follow the visual viewport's
+      // top so the NO-letter row and prompt stay pinned above the keyboard
+      setVvTop(Math.max(0, vv.offsetTop));
       document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
     };
     onResize();
@@ -374,6 +378,7 @@ export const App = () => {
         height: vvh ? `${vvh}px` : '100dvh',
         position: 'fixed',
         inset: 0,
+        top: vvTop,
         bottom: 'auto',
         ['--cover' as string]: coverFor(dayKey).bg,
         ['--cover-ink' as string]: coverFor(dayKey).ink,
