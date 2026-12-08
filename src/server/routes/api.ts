@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { context, reddit, redis } from '@devvit/web/server';
 import type {
+  PromptRequest,
+  PromptResponse,
   Outcome,
   WeekMark,
   CommentRequest,
@@ -16,7 +18,7 @@ import type {
   StartResponse,
   WallResponse,
 } from '../../shared/api';
-import { dayFor, isDayKey, stripOf, todayKey } from '../../shared/day';
+import { isDayKey, stripOf, todayKey } from '../../shared/day';
 import { maskProfanity, pieceComment, practiceComment, scoreComment } from '../../shared/text';
 import { classifyRun } from '../../shared/integrity';
 import { validReplay } from '../../shared/replay';
@@ -40,6 +42,7 @@ import {
   verifyRun,
 } from '../core/game';
 import { ensurePinnedComment } from '../core/post';
+import { dayContent, promptInvite, removeTomorrowPrompt, submitPrompt, tomorrowPrompt } from '../core/prompts';
 
 export const api = new Hono();
 
@@ -86,6 +89,7 @@ api.get('/init', async (c) => {
       replayIds(d),
     ]);
     if (mine && user) mine.replay = replays.has(user.userId);
+    const [invite, tomorrow] = await Promise.all([user ? promptInvite(user.userId) : null, tomorrowPrompt(isMod)]);
     const week: WeekMark[] = await Promise.all(
       // the strip is the player's real calendar up to today, on every page (archive pages included)
       stripOf(today).map(async (w) => {
@@ -120,6 +124,8 @@ api.get('/init', async (c) => {
       mine,
       player,
       yesterday,
+      promptInvite: invite,
+      tomorrowPrompt: tomorrow,
     });
   } catch (error) {
     console.error('init failed', error);
@@ -303,6 +309,24 @@ api.get('/replay', async (c) => {
 
 // Posts a comment as the player. Called only after they tap "Post comment" on a preview.
 // Score-only -> reply to the pinned app comment. Their own words (piece / message) -> top level.
+// Yesterday's top writer writes tomorrow's prompt. Shown in a preview first; one submission.
+api.post('/prompt', async (c) => {
+  const user = await me();
+  if (!user) return c.json(fail('Log in to Reddit first.'), 401);
+  const body = await c.req.json<PromptRequest>().catch(() => null);
+  const r = await submitPrompt(user, body?.text);
+  if (!r.ok) return c.json(fail(r.reason), 400);
+  return c.json<PromptResponse>({ type: 'prompt', text: r.text });
+});
+
+api.post('/prompt/remove', async (c) => {
+  const user = await me();
+  if (!user || !(await isModerator(user.username))) return c.json(fail('Moderators only.'), 403);
+  await removeTomorrowPrompt();
+  console.log(`tomorrow's community prompt removed by u/${user.username}`);
+  return c.json<PromptResponse>({ type: 'prompt', text: '' });
+});
+
 api.post('/comment', async (c) => {
   const { postId } = context;
   const user = await me();
@@ -314,7 +338,7 @@ api.post('/comment', async (c) => {
   if (!mine) return c.json(fail('Write today’s page first.'), 400);
   if (mine.flagged && body.kind !== 'practice') return c.json(fail('This page was flagged as pasted or dictated, so it can’t be shared.'), 400);
 
-  const day = dayFor(d);
+  const day = await dayContent(d);
   const player = await getPlayer(user.userId);
   const message = (body.message ?? '').trim().slice(0, 500);
   let text: string;

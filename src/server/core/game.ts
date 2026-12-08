@@ -1,5 +1,6 @@
 import type { Integrity } from '../../shared/integrity';
 import { redis } from '@devvit/web/server';
+import { dayContent } from './prompts';
 import type { DayStats, MyResult, Outcome, Piece, PlayerStats, Yesterday } from '../../shared/api';
 import { addDays, dayFor, FUSE_SECONDS, RUN_SECONDS } from '../../shared/day';
 import { findBanned, lastWords, scoreText, tokenAt } from '../../shared/words';
@@ -350,7 +351,7 @@ export const getGraveyard = async (d: string) => {
 
 export const getYesterday = async (d: string): Promise<Yesterday | null> => {
   const y = addDays(d, -1);
-  const day = dayFor(y);
+  const day = await dayContent(y);
   if (day.number < 1) return null;
   const [stats, top, postId] = await Promise.all([
     getDayStats(y),

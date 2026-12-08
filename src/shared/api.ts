@@ -67,7 +67,26 @@ export type InitResponse = {
   collection: CollectedBook[];
   /** This post's week, Monday first: your outcome per day; letters after today stay hidden. */
   week: WeekMark[];
+  /** You were yesterday's top writer: write tomorrow's prompt (src/server/core/prompts.ts). */
+  promptInvite?: PromptInvite | null;
+  /** Tomorrow's prompt was written by a player (text only for moderators). */
+  tomorrowPrompt?: { forNumber: number; fromNumber: number; username: string; text: string | null } | null;
 };
+
+export type CommunityPrompt = { text: string; username: string; fromNumber: number; ts: number };
+export type PromptInvite = {
+  forDay: string;
+  forNumber: number;
+  forLetter: string;
+  fromNumber: number;
+  /** epoch ms when the window closes (the target day's page is posted) */
+  closesAt: number;
+  /** the prompt already written, if any */
+  set: string | null;
+  removed: boolean;
+};
+export type PromptRequest = { text: string };
+export type PromptResponse = { type: 'prompt'; text: string };
 
 export type WeekMark = { dayKey: string; letter: string | null; outcome: Outcome | null; future: boolean; noPage?: boolean };
 

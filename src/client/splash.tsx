@@ -4,10 +4,11 @@ import { context, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
-import { coverFor, dayFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
+import { coverFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { api } from './lib';
 import { ArrowIcon, MatchStrip } from './ui';
 import { Matchbook } from './Matchbook';
+import { dayOfPost, PromptCredit } from './PromptCard';
 
 const postDay = (): string => {
   const data = context?.postData as { dayKey?: unknown } | undefined;
@@ -16,7 +17,7 @@ const postDay = (): string => {
 
 export const Splash = () => {
   const dayKey = postDay();
-  const day = dayFor(dayKey);
+  const day = dayOfPost(dayKey);
   const L = day.letter.toUpperCase();
   const [info, setInfo] = useState<InitResponse | null>(null);
   const [failed, setFailed] = useState(false);
@@ -116,6 +117,7 @@ export const Splash = () => {
             >
               {day.prompt}
             </p>
+            <PromptCredit day={day} />
           </div>
         </div>
 

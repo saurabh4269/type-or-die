@@ -4,7 +4,7 @@ import { context, navigateToPost, showLoginPrompt, showToast } from '@devvit/web
 import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { CommentResponse, FinishRequest, FinishResponse, InitResponse, MyResult, StartResponse } from '../shared/api';
-import { coverFor, dayFor, isDayKey, prettyDay, todayKey } from '../shared/day';
+import { coverFor, isDayKey, prettyDay, todayKey } from '../shared/day';
 import { lastWords, scoreText, tokenAt, type Dictionary } from '../shared/words';
 import { api, ApiError, clock, loadDictionary, ReplayContext, storage } from './lib';
 import type { ReplayOp } from '../shared/replay';
@@ -14,6 +14,7 @@ import { Story } from './Story';
 import { Graveyard, Wall, YesterdayRibbon } from './Community';
 import { Writer, type RunEnd } from './Writer';
 import { MuteButton, Spinner } from './ui';
+import { dayOfPost, PromptCard, PromptCredit } from './PromptCard';
 
 type Tab = 'write' | 'wall' | 'graveyard';
 
@@ -74,7 +75,7 @@ const fromEnd = (end: RunEnd, dict: Dictionary | null, letter: string, hardcore:
 
 export const App = () => {
   const dayKey = postDay();
-  const day = dayFor(dayKey);
+  const day = dayOfPost(dayKey);
 
   const [init, setInit] = useState<InitResponse | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
@@ -338,9 +339,12 @@ export const App = () => {
             {L}
           </p>
         </div>
-        <p className="t-display min-w-0 pt-5 text-[30px] leading-[1.02] sm:text-[34px]" style={{ textWrap: 'balance' }}>
-          {day.prompt}
-        </p>
+        <div className="min-w-0 pt-5">
+          <p className="t-display text-[30px] leading-[1.02] sm:text-[34px]" style={{ textWrap: 'balance' }}>
+            {day.prompt}
+          </p>
+          <PromptCredit day={day} />
+        </div>
       </div>
       <p className="t-type mt-4 text-[13px]" style={{ color: 'var(--stamp)' }}>
         Don’t type {L}. Don’t stop for 5 seconds.
@@ -358,6 +362,7 @@ export const App = () => {
 
   const below = (
     <div className="flex flex-col gap-3">
+      {init && <PromptCard init={init} isMod={init.isMod} />}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="button"
@@ -487,6 +492,11 @@ export const App = () => {
 
         {tab === 'write' && !writing && run && !story && (
           <div className="mx-auto max-w-[720px] pb-6">
+            {init && (init.promptInvite || init.tomorrowPrompt) && (
+              <div className="px-5 pt-4 sm:px-8">
+                <PromptCard init={init} isMod={init.isMod} />
+              </div>
+            )}
             <Result
               flagged={runFlagged}
               openPinPreview={pinFromStory}
