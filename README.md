@@ -211,6 +211,8 @@ Everything here was written on 2026-12-08 and the early hours of 2026-12-09 (IST
 - **21:46–22:15 IST:** the senses pass (sound, pressure, char-away death), ghost replays, the matchbook-of-the-day covers and collection, and Graveyard tombstones (v0.0.22–0.0.24).
 - **22:20–23:40 IST:** iPhone simulator checks and three rounds of fixes from cold judge reviews: real-calendar match strip on archive pages (v0.0.26), a button on every death card and practice-vs-official comparisons (v0.0.27), a bigger matchbook and last-words quote on the first story card plus "Share your official last words" from a practice death (v0.0.28), and a "Start typing" call to action at the top of the Wall (v0.0.29). The subreddit got its icon, banners, colours and sidebar.
 - **Dec 9, 00:30–00:55 IST (round-4 judge fixes, then build closed):** "Comment these last words" on a practice death (preview first, posts only on tap), a readable quiet warning (dims to about half, no blur) with a big 3-2-1, a chart of where today's official pages fell on story slide 2, and your tombstone on slide 3 (v0.0.30–0.0.31).
+- **Dec 9, 01:53 IST:** the typed-by-hand check. Paste, dictation and machine-timed runs are flagged and count nowhere (v0.0.32–0.0.34).
+- **Dec 9, 02:18 IST:** the winner writes the prompt. Each page's top writer writes the prompt for the day after next, with the game's own list as the fallback (v0.0.35–0.0.36, the live version).
 
 Each version was uploaded with `devvit upload`, installed on r/TypeOrDieGame and checked in Safari at phone and desktop widths; the screenshots in `media/` are from those checks.
 

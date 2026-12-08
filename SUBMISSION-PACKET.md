@@ -120,7 +120,7 @@ All are 1400 px wide PNGs. Every screen inside FIG. 2 and FIG. 3 is a real Reddi
 - The last check on Reddit (v0.0.30, phone and desktop): `media/typeordie-contact-sheet-reddit-v0030-e2e-390-20261209-0045.png`, `media/typeordie-desktop-reddit-v0030-e2e-*.png`
 
 ## Built during the submission period
-The whole project was written during the submission period, on 2026-12-08 and the early hours of 2026-12-09 (IST). It started from the official Devvit React template (`reddit/devvit-template-react`, BSD-3-Clause). The first commit (08:29 IST) is that scaffold, and every later commit is new work. The repo has **61 commits** at the time of writing, and the app went through versions up to **v0.0.34** with `devvit upload`. From v0.0.9 on, each version was installed on r/TypeOrDieGame and checked on real Reddit in Safari.
+The whole project was written during the submission period, on 2026-12-08 and the early hours of 2026-12-09 (IST). It started from the official Devvit React template (`reddit/devvit-template-react`, BSD-3-Clause). The first commit (08:29 IST) is that scaffold, and every later commit is new work. The repo has **65 commits** (as of 2026-12-09 02:35 IST), and the app went through **36 versions** (v0.0.1 to v0.0.36, the live version) with `devvit upload`. From v0.0.9 on, each version was installed on r/TypeOrDieGame and checked on real Reddit in Safari.
 
 Milestones (from `git log`; the full history is in the repo):
 
@@ -149,9 +149,10 @@ Milestones (from `git log`; the full history is in the repo):
 | 2026-12-09 00:38 IST | `6465238` | v0.0.30 (judge round 4): practice death slide gets 'Comment these last words' (preview first, posts only on tap; never marks the official run shared);… |
 | 2026-12-09 00:48 IST | `bd63b0d` | v0.0.31: story slide 2 names runs in the same 5-second bucket instead of claiming 'longer than 0', and compares a practice to your own official run ex… |
 | 2026-12-09 01:53 IST | `2f26cd2` | v0.0.34: typed-by-hand check. The client refuses paste, drop, dictation and multi-word insertions; the server replays recorded keystrokes and flags chunked or machine-timed runs, which count nowhere. |
+| 2026-12-09 02:18 IST | `0ce890c` | v0.0.36: the winner writes the prompt. The top writer of day N writes day N+2's prompt during day N+1, credited in the post title; the game's own prompt is the fallback. |
 
 Short version for the Devpost field:
-> Built from scratch during the hackathon (Dec 8–9, 2026), starting from the official Devvit React template. Morning: the server-verified writing engine, scoring with a 173k-word public-domain dictionary, and the Wall and Graveyard. Afternoon: the public demo subreddit. Evening: the matchbook redesign, daily variety, and an inline fallback when expanded mode won't open. Night: sound, ghost replays, the matchbook collection, iPhone checks, and four rounds of fixes from cold reviews. The app went through 31 versions, and from v0.0.9 on each was checked on real Reddit.
+> Built from scratch during the hackathon (Dec 8–9, 2026), starting from the official Devvit React template. Morning: the server-verified writing engine, scoring with a 173k-word public-domain dictionary, and the Wall and Graveyard. Afternoon: the public demo subreddit. Evening: the matchbook redesign, daily variety, and an inline fallback when expanded mode won't open. Night: sound, ghost replays, the matchbook collection, iPhone checks, and four rounds of fixes from cold reviews. After that: a typed-by-hand check against paste and dictation, and the day's top writer writing the prompt for the day after next. The app went through 36 versions, and from v0.0.9 on each was checked on real Reddit.
 
 ## AI-assistance disclosure (paste)
 > This project was built with substantial help from an AI coding agent (Claude, by Anthropic), directed and reviewed by the team. The agent wrote most of the code, copy and docs. Image models made the matchbook theme illustration, the daily matchbook covers and the tombstone card (FLUX.2-pro via Azure AI Foundry for the covers and the tombstone). The UI, the burnt-cover effect, all text on the art, the comics and the manual pages are built in code (React, SVG, CSS). All sound is synthesised in code with WebAudio. The game concept (write nonstop or your page burns, plus a daily banned letter) came from the team. The dictionary is ENABLE (public domain, 172,819 words) plus 311 everyday words we added.
@@ -170,7 +171,7 @@ Short version for the Devpost field:
 ## Checks before submitting
 - [x] Secrets: `git log -p` was searched for api key / secret / token / password / bearer. The only matches are dictionary words and code comments. `.env` is gitignored and was never committed.
 - [x] The README covers setup from a fresh clone (Node 24+, `devvit login`, test subreddit, playtest, deploy), with no keys needed.
-- [x] Latest version v0.0.31 is installed on r/TypeOrDieGame and checked on real Reddit (practice runs only).
+- [x] Live version v0.0.36 is installed on r/TypeOrDieGame and r/type_or_die_dev. v0.0.31 was checked end to end on r/TypeOrDieGame; the v0.0.34 typed-by-hand check and the v0.0.36 prompt card were checked on real Reddit on r/type_or_die_dev (practice runs and a test prompt only).
 - [x] Repo URL: https://github.com/saurabh4269/type-or-die
 - [ ] Video link
 - [ ] Optional Developer Platform feedback survey (Saurabh)
