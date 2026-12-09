@@ -26,7 +26,7 @@
     "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
     "@fontsource/special-elite": "^5.3.1",
-    "@hono/node-server": "2.1.6",
+    "@hono/node-server": "2.1.11",
     "devvit": "0.15.4",
     "hono": "4.13.17",
     "react": "19.3.1",
