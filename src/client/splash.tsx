@@ -1,7 +1,7 @@
 import './index.css';
 
 import { context, requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, useEffect, useState, type MouseEvent } from 'react';
+import { StrictMode, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InitResponse } from '../shared/api';
 import { coverFor, fmtClock, isDayKey, prettyDay, todayKey } from '../shared/day';
@@ -26,6 +26,21 @@ export const Splash = () => {
     api<InitResponse>('/api/init')
       .then(setInfo)
       .catch(() => setFailed(true));
+  }, []);
+
+  // The cover band flexes with the post height (min-h-0 + overflow-hidden), so a fixed-size
+  // matchbook got sliced top and bottom on short posts. Size the 2:3 cover to the band instead:
+  // height = 1.5 × width, plus ~10% headroom for the -4° tilt.
+  const bandRef = useRef<HTMLDivElement>(null);
+  const [coverW, setCoverW] = useState(78);
+  useEffect(() => {
+    const el = bandRef.current;
+    if (!el) return;
+    const fit = () => setCoverW(Math.max(40, Math.min(78, Math.floor((el.clientHeight - 14) / 1.65))));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   // Expanded mode is the normal path. If the host rejects it, play inline in this same frame, as
@@ -80,15 +95,15 @@ export const Splash = () => {
       style={{ background: 'var(--paper)', ['--cover' as string]: cover.bg, ['--cover-ink' as string]: cover.ink }}
     >
       <header className="masthead h-[52px] flex-none px-4 sm:px-5">
-        <h1 className="title text-[38px] sm:text-[42px]">Type or Die</h1>
-        <p className="meta">
+        <h1 className="title whitespace-nowrap text-[clamp(26px,9vw,38px)] sm:text-[42px]">Type or Die</h1>
+        <p className="meta" style={{ fontSize: 'clamp(11px, 3.4vw, 13px)' }}>
           {prettyDay(dayKey).replace(',', '')} · No. {day.number}
         </p>
       </header>
 
       {/* this page's own matchbook (one cover per prompt): clean until you play, then yours */}
-      <div className="cover-band flex min-h-0 flex-[1_1_96px] items-center justify-center gap-4 overflow-hidden px-4" style={{ maxHeight: 138 }}>
-        <Matchbook dayKey={dayKey} outcome={mine?.outcome ?? null} width={78} label={false} tilt={-4} />
+      <div ref={bandRef} className="cover-band flex min-h-0 flex-[1_1_96px] items-center justify-center gap-4 overflow-hidden px-4" style={{ maxHeight: 138 }}>
+        <Matchbook dayKey={dayKey} outcome={mine?.outcome ?? null} width={coverW} label={false} tilt={-4} />
         <div className="min-w-0" style={{ color: 'var(--cover-ink)' }}>
           <p className="t-type text-[11px] font-bold uppercase tracking-[0.08em]">Matchbook No. {day.number}</p>
           <p className="t-display mt-1 text-[22px] leading-[1.05]">
@@ -112,7 +127,7 @@ export const Splash = () => {
           <div className="min-w-0 flex-1">
             <p className="eyebrow">{isToday ? 'Today’s prompt' : 'This page’s prompt'}</p>
             <p
-              className="t-display mt-1 line-clamp-3 text-[25px] leading-[1.02] sm:text-[28px]"
+              className="t-display mt-1 line-clamp-3 py-[0.06em] text-[25px] leading-[1.14] sm:text-[28px]"
               style={{ textWrap: 'balance' }}
             >
               {day.prompt}
